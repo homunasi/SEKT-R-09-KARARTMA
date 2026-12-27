@@ -2,44 +2,45 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SEKTÖR-09: KARARTMA v2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SEKTÖR-09: KARARTMA — 3D Modelli Sürüm</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
       overflow: hidden;
       background: #04070b;
-      color: #d7e3ea;
+      color: #dbe7f0;
       font-family: 'Courier New', monospace;
+      touch-action: none;
     }
     #canvas-container { width: 100vw; height: 100vh; display: block; }
 
     /* HUD */
     #hud {
       position: fixed; inset: 0; pointer-events: none;
-      display: none; padding: 18px;
+      display: none; padding: 14px; z-index: 4;
     }
     .panel {
-      background: rgba(7, 12, 18, 0.78);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      box-shadow: 0 0 20px rgba(0,0,0,0.65);
-      padding: 10px 14px;
+      background: rgba(7, 12, 18, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      box-shadow: 0 0 22px rgba(0, 0, 0, 0.72);
+      padding: 8px 12px;
       backdrop-filter: blur(4px);
     }
-    #top-left { position: absolute; top: 18px; left: 18px; min-width: 260px; }
-    #top-right { position: absolute; top: 18px; right: 18px; text-align: right; min-width: 170px; }
-    #bottom-left { position: absolute; bottom: 18px; left: 18px; width: 250px; }
+    #top-left { position: absolute; top: 14px; left: 14px; min-width: 225px; max-width: 48vw; }
+    #top-right { position: absolute; top: 14px; right: 14px; text-align: right; min-width: 150px; }
+    #bottom-left { position: absolute; bottom: 14px; left: 14px; width: 225px; max-width: 46vw; }
     #radar {
-      position: absolute; bottom: 18px; right: 18px;
-      width: 165px; height: 165px;
+      position: absolute; bottom: 14px; right: 14px;
+      width: 142px; height: 142px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(10,32,40,0.88) 0%, rgba(4,9,14,0.96) 75%);
-      border: 2px solid rgba(56, 189, 248, 0.5);
-      box-shadow: 0 0 22px rgba(0, 180, 255, 0.2);
+      background: radial-gradient(circle, rgba(10, 32, 40, 0.9) 0%, rgba(4, 9, 14, 0.97) 75%);
+      border: 2px solid rgba(56, 189, 248, 0.52);
+      box-shadow: 0 0 22px rgba(0, 180, 255, 0.22);
     }
     .bar-bg {
-      width: 100%; height: 8px; background: rgba(255,255,255,0.1);
-      margin-top: 5px; overflow: hidden;
+      width: 100%; height: 7px; background: rgba(255, 255, 255, 0.1);
+      margin-top: 4px; overflow: hidden;
     }
     .bar-fill { height: 100%; transition: width 0.08s linear; }
     #stamina-fill { width: 100%; background: #38bdf8; }
@@ -47,64 +48,121 @@
     #crosshair {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: 6px; height: 6px; border-radius: 50%;
-      background: rgba(255,255,255,0.8);
-      box-shadow: 0 0 6px rgba(0,0,0,0.9);
-      pointer-events: none; display: none;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+      pointer-events: none; display: none; z-index: 4;
     }
     #interact-prompt {
-      position: fixed; top: 56%; left: 50%; transform: translateX(-50%);
-      font-size: 13px; letter-spacing: 1px; color: #facc15;
-      background: rgba(0,0,0,0.65); padding: 5px 12px;
-      border: 1px solid rgba(250,204,21,0.4);
-      display: none; pointer-events: none;
+      position: fixed; top: 57%; left: 50%; transform: translateX(-50%);
+      font-size: 12px; letter-spacing: 1px; color: #facc15;
+      background: rgba(0, 0, 0, 0.75); padding: 5px 12px;
+      border: 1px solid rgba(250, 204, 21, 0.48);
+      display: none; pointer-events: none; z-index: 4;
     }
     #alert-flash {
       position: fixed; inset: 0; pointer-events: none;
-      background: radial-gradient(circle, transparent 38%, rgba(255,25,25,0.48) 100%);
-      opacity: 0; transition: opacity 0.12s;
+      background: radial-gradient(circle, transparent 38%, rgba(255, 25, 25, 0.5) 100%);
+      opacity: 0; transition: opacity 0.12s; z-index: 3;
     }
     #msg {
-      position: fixed; top: 15%; left: 50%; transform: translateX(-50%);
-      font-size: 15px; letter-spacing: 2px; color: #7dd3fc;
-      text-shadow: 0 0 12px rgba(0,0,0,0.95);
+      position: fixed; top: 14%; left: 50%; transform: translateX(-50%);
+      font-size: 14px; letter-spacing: 1.5px; color: #7dd3fc;
+      text-shadow: 0 0 12px rgba(0, 0, 0, 0.95);
       pointer-events: none; opacity: 0; transition: opacity 0.3s;
-      text-align: center;
+      text-align: center; z-index: 5; width: 90%;
+    }
+
+    /* Mobil Kontroller */
+    #mobile-controls {
+      position: fixed; inset: 0; pointer-events: none;
+      display: none; z-index: 6;
+    }
+    #joy-zone {
+      position: fixed; left: 20px; bottom: 168px;
+      width: 118px; height: 118px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.48);
+      border: 1.5px solid rgba(56, 189, 248, 0.42);
+      pointer-events: auto;
+    }
+    #joy-knob {
+      position: absolute; left: 50%; top: 50%;
+      width: 44px; height: 44px; margin-left: -22px; margin-top: -22px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.75);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+      pointer-events: none;
+    }
+    #look-zone {
+      position: fixed; top: 70px; right: 0;
+      width: 55vw; height: calc(100vh - 235px);
+      pointer-events: auto;
+    }
+    .m-actions {
+      position: fixed; right: 16px; bottom: 165px;
+      display: flex; flex-direction: column; gap: 8px;
+      pointer-events: auto;
+    }
+    .m-btn {
+      padding: 9px 12px; font-family: inherit; font-size: 11px;
+      letter-spacing: 1px; font-weight: bold;
+      color: #e2f1f8; background: rgba(10, 18, 28, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      border-radius: 4px; pointer-events: auto;
+    }
+    .m-btn.active {
+      background: rgba(250, 204, 21, 0.25);
+      border-color: #facc15; color: #fef08a;
+    }
+    #m-interact-btn {
+      display: none;
+      background: rgba(34, 197, 94, 0.25);
+      border-color: #4ade80; color: #bbf7d0;
     }
 
     /* Overlay Menü */
     #overlay {
       position: fixed; inset: 0;
-      background: radial-gradient(circle at center, rgba(11,17,26,0.94), rgba(3,5,8,0.99));
+      background: radial-gradient(circle at center, rgba(11, 17, 26, 0.94), rgba(3, 5, 8, 0.99));
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 24px; z-index: 10;
+      text-align: center; padding: 20px; z-index: 10;
     }
     #overlay h1 {
-      font-size: clamp(28px, 5vw, 50px);
-      letter-spacing: 7px;
+      font-size: clamp(24px, 5vw, 48px);
+      letter-spacing: 6px;
       color: #e2f1f8;
       text-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     #overlay p {
-      max-width: 600px; line-height: 1.65; color: #94a3b8;
-      margin-bottom: 22px; font-size: 14px;
+      max-width: 600px; line-height: 1.6; color: #94a3b8;
+      margin-bottom: 18px; font-size: 13px;
     }
     .controls {
-      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-      max-width: 620px; margin-bottom: 26px; font-size: 12px; color: #cbd5e1;
+      display: flex; flex-wrap: wrap; gap: 7px; justify-content: center;
+      max-width: 640px; margin-bottom: 22px; font-size: 11px; color: #cbd5e1;
     }
     .controls span {
-      border: 1px solid rgba(255,255,255,0.18);
-      padding: 6px 10px; background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 9px; background: rgba(255, 255, 255, 0.04);
     }
-    button {
-      padding: 12px 34px; font-family: inherit; font-size: 15px;
+    #start-btn {
+      padding: 12px 32px; font-family: inherit; font-size: 14px;
       letter-spacing: 3px; cursor: pointer;
       color: #041016; background: #38bdf8;
       border: none; font-weight: bold;
       transition: transform 0.15s, background 0.15s;
     }
-    button:hover { background: #7dd3fc; transform: scale(1.04); }
+    #start-btn:hover { background: #7dd3fc; transform: scale(1.04); }
+
+    @media (max-width: 640px) {
+      #hud { padding: 10px; }
+      #top-left { min-width: 165px; font-size: 12px; }
+      #top-right { min-width: 115px; font-size: 12px; }
+      #bottom-left { width: 165px; bottom: 10px; left: 10px; }
+      #radar { width: 115px; height: 115px; bottom: 10px; right: 10px; }
+      #joy-zone { left: 14px; bottom: 135px; width: 108px; height: 108px; }
+      .m-actions { right: 12px; bottom: 132px; }
+    }
   </style>
 </head>
 <body>
@@ -116,43 +174,51 @@
 
   <div id="hud">
     <div id="top-left" class="panel">
-      <div style="font-size:11px;color:#7dd3fc;">GÖREV DURUMU</div>
-      <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:16px;">
+      <div style="font-size:10px;color:#7dd3fc;">GÖREV DURUMU</div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:14px;">
         <span id="cores-text">ÇEKİRDEK: 0 / 4</span>
         <span id="card-text" style="color:#f87171;">KART: YOK</span>
       </div>
-      <div id="obj-text" style="font-size:11px;color:#94a3b8;margin-top:5px;">4 çekirdeği ve güvenlik kartını bul.</div>
+      <div id="obj-text" style="font-size:10px;color:#94a3b8;margin-top:4px;">4 çekirdeği ve güvenlik kartını bul.</div>
     </div>
     <div id="top-right" class="panel">
-      <div style="font-size:11px;color:#facc15;">DRON DURUMU</div>
-      <div id="status-text" style="font-size:16px;margin-top:4px;color:#4ade80;">GİZLİ</div>
-      <div id="decoy-text" style="font-size:11px;color:#cbd5e1;margin-top:4px;">SOMUN [G]: 5</div>
-      <div id="time-text" style="font-size:11px;color:#94a3b8;margin-top:2px;">00:00</div>
+      <div style="font-size:10px;color:#facc15;">DRON DURUMU</div>
+      <div id="status-text" style="font-size:14px;margin-top:3px;color:#4ade80;">GİZLİ</div>
+      <div id="decoy-text" style="font-size:10px;color:#cbd5e1;margin-top:3px;">SOMUN [G]: 5</div>
+      <div id="time-text" style="font-size:10px;color:#94a3b8;margin-top:2px;">00:00</div>
     </div>
     <div id="bottom-left" class="panel">
-      <div style="font-size:11px;display:flex;justify-content:space-between;">
+      <div style="font-size:10px;display:flex;justify-content:space-between;">
         <span>DAYANIKLILIK</span><span id="stamina-val">100%</span>
       </div>
       <div class="bar-bg"><div id="stamina-fill" class="bar-fill"></div></div>
-      <div style="font-size:11px;display:flex;justify-content:space-between;margin-top:10px;">
+      <div style="font-size:10px;display:flex;justify-content:space-between;margin-top:8px;">
         <span>FENER PİLİ [F]</span><span id="battery-val">100%</span>
       </div>
       <div class="bar-bg"><div id="battery-fill" class="bar-fill"></div></div>
     </div>
-    <canvas id="radar" width="165" height="165"></canvas>
+    <canvas id="radar" width="142" height="142"></canvas>
+  </div>
+
+  <div id="mobile-controls">
+    <div id="joy-zone"><div id="joy-knob"></div></div>
+    <div id="look-zone"></div>
+    <div class="m-actions">
+      <button id="m-interact-btn" class="m-btn">ŞARJ ET [E]</button>
+      <button id="m-flash-btn" class="m-btn active">FENER [F]</button>
+      <button id="m-crouch-btn" class="m-btn">EĞİL [C]</button>
+      <button id="m-decoy-btn" class="m-btn">SOMUN [G]</button>
+    </div>
   </div>
 
   <div id="overlay">
     <h1>SEKTÖR-09: KARARTMA</h1>
-    <p>Yeraltı tesisi kilitlendi. Gelişmiş güvenlik dronları devriyede; seslere ve ışığa tepki veriyorlar. 4 veri çekirdeğini ve 1 güvenlik kartını topla, çıkış kapısından kaç.</p>
+    <p>Yeraltı tesisi kilitlendi. Çok parçalı güvenlik dronları seslere ve ışığa tepki veriyor. 4 veri çekirdeğini ve 1 güvenlik kartını topla, blast kapısından kaç.</p>
     <div class="controls">
-      <span>WASD: Hareket</span>
-      <span>SHIFT: Koş (Ses yapar)</span>
-      <span>C: Eğil (Sessiz)</span>
-      <span>F: El Feneri</span>
-      <span>E: Şarj / Etkileşim</span>
-      <span>G: Somun Fırlat</span>
-      <span>FARE: Bakış</span>
+      <span>PC: WASD + FARE</span>
+      <span>MOBİL: SOL JOYSTICK + SAĞ SÜRÜKLE</span>
+      <span>SHIFT / JOYSTICK DIŞI: KOŞ</span>
+      <span>C: EĞİL • F: FENER • G: SOMUN • E: ŞARJ</span>
     </div>
     <button id="start-btn">BAŞLAT</button>
   </div>
@@ -160,7 +226,7 @@
   <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
   <script>
     // ============================================================
-    // 1. GELİŞMİŞ PROSEDÜREL PBR DOKU MOTORU
+    // 1. PROSEDÜREL PBR DOKU MOTORU (Albedo + Bump + Roughness)
     // ============================================================
     function createNoiseTexture(baseColor, accentColor, size = 256, repeat = 4, pattern = 'concrete') {
       const cColor = document.createElement('canvas');
@@ -177,41 +243,38 @@
       ctxC.fillRect(0, 0, size, size);
       ctxB.fillStyle = '#808080';
       ctxB.fillRect(0, 0, size, size);
-      ctxR.fillStyle = pattern === 'metal' ? '#505050' : '#cccccc';
+      ctxR.fillStyle = pattern === 'metal' ? '#4c4c4c' : '#c8c8c8';
       ctxR.fillRect(0, 0, size, size);
 
-      // Yüzey gürültüsü
       for (let i = 0; i < 6000; i++) {
         const x = Math.random() * size;
         const y = Math.random() * size;
         const r = Math.random() * 2.4 + 0.4;
         const a = Math.random() * 0.18;
-        ctxC.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a * 0.45})` : `rgba(0,0,0,${a})`;
+        ctxC.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a * 0.42})` : `rgba(0,0,0,${a})`;
         ctxC.fillRect(x, y, r, r);
 
-        const bv = Math.floor(90 + Math.random() * 75);
+        const bv = Math.floor(88 + Math.random() * 78);
         ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
         ctxB.fillRect(x, y, r, r);
 
-        const rv = pattern === 'metal' ? Math.floor(55 + Math.random() * 95) : Math.floor(165 + Math.random() * 80);
+        const rv = pattern === 'metal' ? Math.floor(52 + Math.random() * 95) : Math.floor(165 + Math.random() * 82);
         ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
         ctxR.fillRect(x, y, r, r);
       }
 
       if (pattern === 'concrete') {
-        // Nem ve kir izleri
         for (let i = 0; i < 12; i++) {
           const x = Math.random() * size;
           const grad = ctxC.createLinearGradient(0, 0, 0, size);
-          grad.addColorStop(0, 'rgba(0,0,0,0.28)');
-          grad.addColorStop(0.5, 'rgba(0,0,0,0)');
-          grad.addColorStop(1, 'rgba(18,12,8,0.25)');
+          grad.addColorStop(0, 'rgba(0,0,0,0.32)');
+          grad.addColorStop(0.55, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, 'rgba(20,14,10,0.28)');
           ctxC.fillStyle = grad;
-          ctxC.fillRect(x, 0, 14 + Math.random() * 26, size);
+          ctxC.fillRect(x, 0, 14 + Math.random() * 24, size);
         }
-        // Beton derzleri
-        ctxC.strokeStyle = 'rgba(0,0,0,0.55)';
-        ctxB.strokeStyle = '#151515';
+        ctxC.strokeStyle = 'rgba(0,0,0,0.58)';
+        ctxB.strokeStyle = '#141414';
         ctxC.lineWidth = 3;
         ctxB.lineWidth = 4;
         for (let g = 0; g <= size; g += size / 2) {
@@ -220,10 +283,9 @@
           ctxB.beginPath(); ctxB.moveTo(g, 0); ctxB.lineTo(g, size); ctxB.stroke();
           ctxB.beginPath(); ctxB.moveTo(0, g); ctxB.lineTo(size, g); ctxB.stroke();
         }
-        // Uyarı şeridi
         ctxC.fillStyle = accentColor;
         ctxC.fillRect(0, size - 24, size, 12);
-        ctxC.fillStyle = 'rgba(0,0,0,0.65)';
+        ctxC.fillStyle = 'rgba(0,0,0,0.68)';
         for (let s = -20; s < size + 20; s += 28) {
           ctxC.beginPath();
           ctxC.moveTo(s, size - 24);
@@ -234,9 +296,9 @@
           ctxC.fill();
         }
       } else if (pattern === 'floor') {
-        ctxC.strokeStyle = 'rgba(0,0,0,0.65)';
-        ctxB.strokeStyle = '#181818';
-        ctxR.strokeStyle = '#202020';
+        ctxC.strokeStyle = 'rgba(0,0,0,0.68)';
+        ctxB.strokeStyle = '#161616';
+        ctxR.strokeStyle = '#1e1e1e';
         ctxC.lineWidth = 2;
         ctxB.lineWidth = 3;
         for (let g = 0; g <= size; g += size / 4) {
@@ -246,7 +308,7 @@
           ctxB.beginPath(); ctxB.moveTo(0, g); ctxB.lineTo(size, g); ctxB.stroke();
         }
       } else if (pattern === 'metal') {
-        ctxC.strokeStyle = 'rgba(255,255,255,0.09)';
+        ctxC.strokeStyle = 'rgba(255,255,255,0.1)';
         for (let i = 0; i < 45; i++) {
           const y = Math.random() * size;
           ctxC.beginPath(); ctxC.moveTo(0, y); ctxC.lineTo(size, y + (Math.random() - 0.5) * 6); ctxC.stroke();
@@ -298,7 +360,7 @@
     // ============================================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x04070b);
-    scene.fog = new THREE.FogExp2(0x04070b, 0.052);
+    scene.fog = new THREE.FogExp2(0x04070b, 0.05);
 
     const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 100);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -307,13 +369,13 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.14;
     document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-    const ambient = new THREE.HemisphereLight(0x28425e, 0x090c10, 0.36);
+    const ambient = new THREE.HemisphereLight(0x2d4a68, 0x090c10, 0.38);
     scene.add(ambient);
 
-    const flashlight = new THREE.SpotLight(0xfff1d6, 5.8, 30, Math.PI / 5.0, 0.55, 1.25);
+    const flashlight = new THREE.SpotLight(0xfff1d6, 6.0, 30, Math.PI / 5.0, 0.55, 1.25);
     flashlight.castShadow = true;
     flashlight.shadow.mapSize.set(1024, 1024);
     flashlight.shadow.bias = -0.0005;
@@ -325,7 +387,275 @@
     scene.add(camera);
 
     // ============================================================
-    // 4. HARİTA (P=Başlangıç, C=Çekirdek, K=Kart, S=Şarj, E=Çıkış)
+    // 4. ORTAK MATERYALLER & 3D MODEL FABRİKALARI
+    // ============================================================
+    const wallTex = createNoiseTexture('#293139', '#8f6a20', 256, 1, 'concrete');
+    const floorTex = createNoiseTexture('#192026', '#2e3740', 256, 14, 'floor');
+    const metalTex = createNoiseTexture('#384152', '#64748b', 256, 1, 'metal');
+
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex.map, bumpMap: wallTex.bumpMap, bumpScale: 0.09,
+      roughnessMap: wallTex.roughnessMap, roughness: 0.88, metalness: 0.16
+    });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex.map, bumpMap: floorTex.bumpMap, bumpScale: 0.05,
+      roughnessMap: floorTex.roughnessMap, roughness: 0.72, metalness: 0.25
+    });
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x0f141a, roughness: 0.94, metalness: 0.22 });
+    const darkArmorMat = new THREE.MeshStandardMaterial({
+      map: metalTex.map, bumpMap: metalTex.bumpMap, bumpScale: 0.05,
+      roughnessMap: metalTex.roughnessMap, color: 0x1e293b, metalness: 0.86, roughness: 0.28
+    });
+    const trimMetalMat = new THREE.MeshStandardMaterial({
+      map: metalTex.map, roughnessMap: metalTex.roughnessMap,
+      color: 0x475569, metalness: 0.88, roughness: 0.32
+    });
+    const cratePanelMat = new THREE.MeshStandardMaterial({
+      map: metalTex.map, bumpMap: metalTex.bumpMap, bumpScale: 0.06,
+      roughnessMap: metalTex.roughnessMap, color: 0x334155, metalness: 0.65, roughness: 0.55
+    });
+
+    // Çok parçalı güvenlik dronu modeli (gövde, 4 rotor kolu + pervane, gimbal kamera, sensör lensi)
+    function buildDroneModel() {
+      const root = new THREE.Group();
+
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 0.34, 8), darkArmorMat);
+      hull.castShadow = true;
+      root.add(hull);
+
+      const topCap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.22, 8), trimMetalMat);
+      topCap.position.y = 0.26;
+      root.add(topCap);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+      const sensorRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 10, 20), trimMetalMat);
+      sensorRing.position.set(0, 0.02, 0.44);
+      const eyeLens = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), eyeMat);
+      eyeLens.position.set(0, 0.02, 0.45);
+      root.add(sensorRing, eyeLens);
+
+      // Alt gimbal kamera
+      const gimbalArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.14), trimMetalMat);
+      gimbalArm.position.set(0, -0.22, 0.14);
+      const camHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.2, 12), darkArmorMat);
+      camHousing.rotation.x = Math.PI / 2;
+      camHousing.position.set(0, -0.32, 0.18);
+      const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 12), eyeMat);
+      camLens.rotation.x = Math.PI / 2;
+      camLens.position.set(0, -0.32, 0.28);
+      root.add(gimbalArm, camHousing, camLens);
+
+      // 4 rotor kolu ve dönen pervaneler
+      const rotors = [];
+      const armAngles = [Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4, -Math.PI / 4];
+      armAngles.forEach(ang => {
+        const armGroup = new THREE.Group();
+        armGroup.rotation.y = ang;
+
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.72), trimMetalMat);
+        strut.position.set(0, 0.06, 0.36);
+        strut.castShadow = true;
+
+        const motorPod = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.14, 10), darkArmorMat);
+        motorPod.position.set(0, 0.11, 0.7);
+
+        const guardRing = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.02, 8, 20), trimMetalMat);
+        guardRing.rotation.x = Math.PI / 2;
+        guardRing.position.set(0, 0.16, 0.7);
+
+        const bladeGroup = new THREE.Group();
+        bladeGroup.position.set(0, 0.19, 0.7);
+        const blade1 = new THREE.Mesh(
+          new THREE.BoxGeometry(0.46, 0.015, 0.055),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.3 })
+        );
+        const blade2 = blade1.clone();
+        blade2.rotation.y = Math.PI / 2;
+        bladeGroup.add(blade1, blade2);
+
+        armGroup.add(strut, motorPod, guardRing, bladeGroup);
+        root.add(armGroup);
+        rotors.push(bladeGroup);
+      });
+
+      const beam = new THREE.SpotLight(0xff2a2a, 4.8, 13, Math.PI / 6.2, 0.6, 1.45);
+      beam.position.set(0, -0.25, 0.3);
+      const target = new THREE.Object3D();
+      target.position.set(0, -0.9, 5);
+      root.add(beam, target);
+      beam.target = target;
+
+      return { group: root, eyeMat, beam, rotors };
+    }
+
+    // Çok parçalı veri çekirdeği modeli (iç kristal + dış kafes + 2 eksenli halka)
+    function buildCoreModel() {
+      const coreGroup = new THREE.Group();
+      const orb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.36, 1),
+        new THREE.MeshStandardMaterial({
+          color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 2.0,
+          metalness: 0.65, roughness: 0.18
+        })
+      );
+      const cage = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.5, 0),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.25, wireframe: true })
+      );
+      const outerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.66, 0.035, 10, 28),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.92, roughness: 0.22 })
+      );
+      const innerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.54, 0.025, 8, 24),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.1, metalness: 0.8, roughness: 0.25 })
+      );
+      const light = new THREE.PointLight(0x38bdf8, 2.2, 8);
+      coreGroup.add(orb, cage, outerRing, innerRing, light);
+      return { coreGroup, orb, ring: outerRing, innerRing };
+    }
+
+    // Çok parçalı şarj istasyonu modeli (gövde + ekran + kablolar + şarj yuvası)
+    function buildStationModel() {
+      const sg = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.75, 0.52), darkArmorMat);
+      base.castShadow = true;
+      base.receiveShadow = true;
+
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.52, 0.56), trimMetalMat);
+      bezel.position.set(0, 0.36, 0);
+
+      const screen = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.42, 0.58),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e })
+      );
+      screen.position.set(0, 0.36, 0);
+
+      const dock = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.22, 12), trimMetalMat);
+      dock.position.set(0, -0.25, 0.32);
+
+      const cable = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24, 0.032, 8, 20, Math.PI),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5, metalness: 0.3 })
+      );
+      cable.position.set(0, -0.35, 0.28);
+
+      const sl = new THREE.PointLight(0x22c55e, 1.8, 7);
+      sl.position.set(0, 0.42, 0.45);
+      sg.add(base, bezel, screen, dock, cable, sl);
+      return sg;
+    }
+
+    // Çok parçalı güvenlik kartı modeli (kart gövdesi + çip + manyetik şerit)
+    function buildKeycardModel() {
+      const kg = new THREE.Group();
+      const cardBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 0.05, 0.36),
+        new THREE.MeshStandardMaterial({
+          color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 1.35,
+          metalness: 0.75, roughness: 0.22
+        })
+      );
+      const chip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.06, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.95, roughness: 0.2 })
+      );
+      chip.position.set(-0.14, 0.005, -0.02);
+
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(0.54, 0.055, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.4 })
+      );
+      stripe.position.set(0, 0.005, 0.1);
+
+      const kl = new THREE.PointLight(0xfacc15, 2.4, 8);
+      kg.add(cardBody, chip, stripe, kl);
+      return kg;
+    }
+
+    // Çok parçalı blast kapısı modeli (çerçeve + çift kapı kanadı + kilit sürgüsü + durum lambası)
+    function buildExitDoorModel() {
+      const doorGroup = new THREE.Group();
+      const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.3, 0.55), darkArmorMat);
+      leftFrame.position.set(-1.15, 1.65, 0);
+      const rightFrame = leftFrame.clone();
+      rightFrame.position.set(1.15, 1.65, 0);
+      const topFrame = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.3, 0.55), darkArmorMat);
+      topFrame.position.set(0, 3.3, 0);
+
+      const doorMat = new THREE.MeshStandardMaterial({
+        color: 0x991b1b, emissive: 0x7f1d1d, emissiveIntensity: 0.85,
+        metalness: 0.72, roughness: 0.36
+      });
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.98, 3.05, 0.32), doorMat);
+      leaf.position.set(0, 1.52, 0);
+
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), trimMetalMat);
+      bolt.rotation.z = Math.PI / 2;
+      bolt.position.set(0.65, 1.5, 0.18);
+
+      const statusBar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.42), doorMat);
+      statusBar.position.set(0, 2.85, 0.08);
+
+      const light = new THREE.PointLight(0xff3b30, 3, 10);
+      light.position.set(0, 2.5, 0.4);
+
+      doorGroup.add(leftFrame, rightFrame, topFrame, leaf, bolt, statusBar, light);
+      return { doorGroup, doorMat, light };
+    }
+
+    // Çok parçalı endüstriyel kasa modeli (panel + köşe/kenar profilleri)
+    function buildCrateModel(scale = 1.0) {
+      const cg = new THREE.Group();
+      const s = 1.15 * scale;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), cratePanelMat);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      cg.add(body);
+
+      const barT = 0.08 * scale;
+      const half = s / 2;
+      const edgeOffsets = [
+        [-half, -half], [half, -half], [-half, half], [half, half]
+      ];
+      edgeOffsets.forEach(([ex, ez]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(barT, s + 0.02, barT), trimMetalMat);
+        post.position.set(ex, 0, ez);
+        cg.add(post);
+      });
+      [-half, half].forEach(ey => {
+        const ring1 = new THREE.Mesh(new THREE.BoxGeometry(s + 0.02, barT, barT), trimMetalMat);
+        ring1.position.set(0, ey, half);
+        const ring2 = ring1.clone();
+        ring2.position.set(0, ey, -half);
+        const ring3 = new THREE.Mesh(new THREE.BoxGeometry(barT, barT, s + 0.02), trimMetalMat);
+        ring3.position.set(half, ey, 0);
+        const ring4 = ring3.clone();
+        ring4.position.set(-half, ey, 0);
+        cg.add(ring1, ring2, ring3, ring4);
+      });
+      return cg;
+    }
+
+    // Çok parçalı tavan armatürü modeli (kasa + difüzör + askı çubukları)
+    function buildCeilingFixture() {
+      const fg = new THREE.Group();
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 0.34), darkArmorMat);
+      const diffuser = new THREE.Mesh(
+        new THREE.BoxGeometry(0.92, 0.04, 0.24),
+        new THREE.MeshBasicMaterial({ color: 0xc5dcef })
+      );
+      diffuser.position.y = -0.07;
+      const rod1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.25, 6), trimMetalMat);
+      rod1.position.set(-0.35, 0.15, 0);
+      const rod2 = rod1.clone();
+      rod2.position.set(0.35, 0.15, 0);
+      fg.add(housing, diffuser, rod1, rod2);
+      return fg;
+    }
+
+    // ============================================================
+    // 5. HARİTA (P=Başlangıç, C=Çekirdek, K=Kart, S=Şarj, E=Çıkış)
     // ============================================================
     const CELL = 4;
     const WALL_H = 4.2;
@@ -344,24 +674,6 @@
       "#..C...........#",
       "################"
     ];
-
-    const wallTex = createNoiseTexture('#2b333b', '#8c6922', 256, 1, 'concrete');
-    const floorTex = createNoiseTexture('#1b2228', '#303942', 256, 14, 'floor');
-    const metalTex = createNoiseTexture('#374151', '#6b7280', 256, 1, 'metal');
-
-    const wallMat = new THREE.MeshStandardMaterial({
-      map: wallTex.map, bumpMap: wallTex.bumpMap, bumpScale: 0.09,
-      roughnessMap: wallTex.roughnessMap, roughness: 0.9, metalness: 0.15
-    });
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: floorTex.map, bumpMap: floorTex.bumpMap, bumpScale: 0.05,
-      roughnessMap: floorTex.roughnessMap, roughness: 0.72, metalness: 0.25
-    });
-    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x10151b, roughness: 0.95, metalness: 0.2 });
-    const crateMat = new THREE.MeshStandardMaterial({
-      map: metalTex.map, bumpMap: metalTex.bumpMap, bumpScale: 0.06,
-      roughnessMap: metalTex.roughnessMap, roughness: 0.55, metalness: 0.65
-    });
 
     const mapW = MAP[0].length * CELL;
     const mapH = MAP.length * CELL;
@@ -384,7 +696,7 @@
     let spawnPos = new THREE.Vector3(4, 1.7, 4);
     let exitPos = new THREE.Vector3(4, 1.7, 4);
     let exitLight = null;
-    let exitDoor = null;
+    let exitDoorMat = null;
 
     for (let z = 0; z < MAP.length; z++) {
       for (let x = 0; x < MAP[z].length; x++) {
@@ -402,106 +714,64 @@
         } else if (ch === 'P') {
           spawnPos.set(wx, 1.7, wz);
         } else if (ch === 'C') {
-          const coreGroup = new THREE.Group();
-          const orb = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.42, 0),
-            new THREE.MeshStandardMaterial({
-              color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.9,
-              metalness: 0.7, roughness: 0.2
-            })
-          );
-          const ring = new THREE.Mesh(
-            new THREE.TorusGeometry(0.62, 0.04, 8, 24),
-            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.25 })
-          );
-          const light = new THREE.PointLight(0x38bdf8, 2.2, 8);
-          coreGroup.add(orb, ring, light);
-          coreGroup.position.set(wx, 1.25, wz);
-          scene.add(coreGroup);
-          cores.push({ mesh: coreGroup, orb, ring, x: wx, z: wz, collected: false });
+          const cModel = buildCoreModel();
+          cModel.coreGroup.position.set(wx, 1.25, wz);
+          scene.add(cModel.coreGroup);
+          cores.push({
+            mesh: cModel.coreGroup,
+            orb: cModel.orb,
+            ring: cModel.ring,
+            innerRing: cModel.innerRing,
+            x: wx, z: wz, collected: false
+          });
         } else if (ch === 'K') {
-          const kg = new THREE.Group();
-          const cardMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(0.55, 0.06, 0.36),
-            new THREE.MeshStandardMaterial({
-              color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 1.6,
-              metalness: 0.8, roughness: 0.2
-            })
-          );
-          const kl = new THREE.PointLight(0xfacc15, 2.4, 8);
-          kg.add(cardMesh, kl);
-          kg.position.set(wx, 1.2, wz);
-          scene.add(kg);
-          keycard = { mesh: kg, x: wx, z: wz, collected: false };
+          const cardGroup = buildKeycardModel();
+          cardGroup.position.set(wx, 1.2, wz);
+          scene.add(cardGroup);
+          keycard = { mesh: cardGroup, x: wx, z: wz, collected: false };
         } else if (ch === 'S') {
-          const sg = new THREE.Group();
-          const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.5), crateMat);
-          const screen = new THREE.Mesh(
-            new THREE.BoxGeometry(0.65, 0.45, 0.54),
-            new THREE.MeshBasicMaterial({ color: 0x22c55e })
-          );
-          screen.position.y = 0.35;
-          const sl = new THREE.PointLight(0x22c55e, 1.8, 7);
-          sl.position.set(0, 0.4, 0.4);
-          sg.add(base, screen, sl);
-          sg.position.set(wx, 0.9, wz);
-          scene.add(sg);
-          stations.push({ x: wx, z: wz, charge: 100 });
+          const stationGroup = buildStationModel();
+          stationGroup.position.set(wx, 0.88, wz);
+          scene.add(stationGroup);
+          stations.push({ x: wx, z: wz });
         } else if (ch === 'E') {
           exitPos.set(wx, 1.7, wz);
-          exitDoor = new THREE.Mesh(
-            new THREE.BoxGeometry(2.2, 3.2, 0.35),
-            new THREE.MeshStandardMaterial({
-              color: 0x991b1b, emissive: 0x7f1d1d, emissiveIntensity: 0.8,
-              metalness: 0.6, roughness: 0.4
-            })
-          );
-          exitDoor.position.set(wx, 1.6, wz);
-          scene.add(exitDoor);
-          exitLight = new THREE.PointLight(0xff3b30, 3, 10);
-          exitLight.position.set(wx, 2.5, wz);
-          scene.add(exitLight);
+          const doorObj = buildExitDoorModel();
+          doorObj.doorGroup.position.set(wx, 0, wz);
+          scene.add(doorObj.doorGroup);
+          exitDoorMat = doorObj.doorMat;
+          exitLight = doorObj.light;
         }
 
         if (ch === '.' && (x + z) % 8 === 0) {
-          const bulb = new THREE.Mesh(
-            new THREE.BoxGeometry(0.9, 0.1, 0.25),
-            new THREE.MeshBasicMaterial({ color: 0xbcd4e6 })
-          );
-          bulb.position.set(wx, WALL_H - 0.08, wz);
-          scene.add(bulb);
+          const fixture = buildCeilingFixture();
+          fixture.position.set(wx, WALL_H - 0.22, wz);
+          scene.add(fixture);
           const pLight = new THREE.PointLight(0x9bc1dd, 1.35, 11);
-          pLight.position.set(wx, WALL_H - 0.35, wz);
+          pLight.position.set(wx, WALL_H - 0.45, wz);
           scene.add(pLight);
         }
       }
     }
 
+    // Sahneye çok parçalı endüstriyel kasa modelleri ekle
+    const crateSpots = [
+      [8, 8, 1.0], [9.2, 8.3, 0.85], [28, 20, 1.0],
+      [44, 12, 1.0], [12, 40, 1.0], [36, 36, 0.9]
+    ];
+    crateSpots.forEach(([cx, cz, sc]) => {
+      const crate = buildCrateModel(sc);
+      crate.position.set(cx, (1.15 * sc) / 2, cz);
+      crate.rotation.y = ((cx + cz) % 5) * 0.4;
+      scene.add(crate);
+    });
+
     // ============================================================
-    // 5. DİKKAT DAĞITICI (Somun Fırlatma)
+    // 6. DİKKAT DAĞITICI (Somun Fırlatma) & DRONLAR
     // ============================================================
     const decoys = [];
     const soundPulses = [];
-
-    function throwDecoy() {
-      if (decoyCount <= 0) {
-        showMessage('SOMUN KALMADI!', '#f87171');
-        return;
-      }
-      decoyCount--;
-      document.getElementById('decoy-text').textContent = `SOMUN [G]: ${decoyCount}`;
-      playTone(420, 0.08, 'triangle', 0.08);
-
-      const mesh = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.14, 0),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.2 })
-      );
-      mesh.position.copy(camera.position).add(new THREE.Vector3(0, -0.2, 0));
-      scene.add(mesh);
-
-      const dir = new THREE.Vector3(0, 0.18, -1).applyEuler(camera.rotation).normalize();
-      decoys.push({ mesh, vel: dir.multiplyScalar(14), life: 6, landed: false });
-    }
+    const drones = [];
 
     function emitNoise(x, z, radius = 14) {
       soundPulses.push({ x, z, r: 0.2, maxR: radius, alpha: 1 });
@@ -515,42 +785,26 @@
       });
     }
 
-    // ============================================================
-    // 6. GELİŞMİŞ DRON YAPAY ZEKÂSI (Patrol / Investigate / Chase)
-    // ============================================================
-    const drones = [];
-    function createDrone(points) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.SphereGeometry(0.46, 16, 12),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.28 })
-      );
-      body.scale.set(1.25, 0.68, 1.45);
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), eyeMat);
-      eye.position.set(0, -0.05, 0.56);
-      const beam = new THREE.SpotLight(0xff2a2a, 4.8, 13, Math.PI / 6.2, 0.6, 1.45);
-      beam.position.set(0, 0, 0.42);
-      const target = new THREE.Object3D();
-      target.position.set(0, -0.8, 5);
-      g.add(body, eye, beam, target);
-      beam.target = target;
-
-      g.position.set(points[0][0] * CELL, 1.85, points[0][1] * CELL);
-      scene.add(g);
+    function spawnDronePatrol(points) {
+      const dm = buildDroneModel();
+      dm.group.position.set(points[0][0] * CELL, 1.85, points[0][1] * CELL);
+      scene.add(dm.group);
       drones.push({
-        group: g, eyeMat, beam,
+        group: dm.group,
+        eyeMat: dm.eyeMat,
+        beam: dm.beam,
+        rotors: dm.rotors,
         points: points.map(p => new THREE.Vector3(p[0] * CELL, 1.85, p[1] * CELL)),
         idx: 0, state: 'patrol', targetPos: null, timer: 0
       });
     }
 
-    createDrone([[6, 5], [10, 5], [10, 1], [6, 1]]);
-    createDrone([[1, 9], [5, 9], [5, 11], [1, 11]]);
-    createDrone([[11, 11], [11, 5], [14, 5], [14, 11]]);
+    spawnDronePatrol([[6, 5], [10, 5], [10, 1], [6, 1]]);
+    spawnDronePatrol([[1, 9], [5, 9], [5, 11], [1, 11]]);
+    spawnDronePatrol([[11, 11], [11, 5], [14, 5], [14, 11]]);
 
     // ============================================================
-    // 7. OYUNCU KONTROLLERİ & DURUM
+    // 7. OYUNCU DURUMU & PC + MOBİL KONTROLLER
     // ============================================================
     let gameActive = false;
     let yaw = 0, pitch = 0;
@@ -560,6 +814,10 @@
     let elapsed = 0, footTimer = 0;
     const keys = {};
 
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    let joyActive = false, joyId = null, joyCenter = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 };
+    let lookActive = false, lookId = null, lastLook = { x: 0, y: 0 };
+
     camera.position.copy(spawnPos);
 
     function showMessage(text, color = '#7dd3fc') {
@@ -568,15 +826,68 @@
       el.style.color = color;
       el.style.opacity = '1';
       clearTimeout(showMessage.timer);
-      showMessage.timer = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+      showMessage.timer = setTimeout(() => { el.style.opacity = '0'; }, 2500);
+    }
+
+    function toggleFlashlight() {
+      if (!gameActive) return;
+      flashOn = !flashOn && battery > 1;
+      document.getElementById('m-flash-btn').classList.toggle('active', flashOn);
+      playTone(flashOn ? 680 : 320, 0.06, 'square', 0.05);
+    }
+
+    function toggleCrouch() {
+      if (!gameActive) return;
+      crouching = !crouching;
+      document.getElementById('m-crouch-btn').classList.toggle('active', crouching);
+    }
+
+    function throwDecoy() {
+      if (!gameActive) return;
+      if (decoyCount <= 0) {
+        showMessage('SOMUN KALMADI!', '#f87171');
+        return;
+      }
+      decoyCount--;
+      document.getElementById('decoy-text').textContent = `SOMUN [G]: ${decoyCount}`;
+      playTone(420, 0.08, 'triangle', 0.08);
+
+      const nutGroup = new THREE.Group();
+      const nutBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 0.08, 6),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.22 })
+      );
+      const nutHole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 0.09, 8),
+        new THREE.MeshBasicMaterial({ color: 0x0f172a })
+      );
+      nutGroup.add(nutBody, nutHole);
+      nutGroup.position.copy(camera.position).add(new THREE.Vector3(0, -0.2, 0));
+      scene.add(nutGroup);
+
+      const dir = new THREE.Vector3(0, 0.18, -1).applyEuler(camera.rotation).normalize();
+      decoys.push({ mesh: nutGroup, vel: dir.multiplyScalar(14), life: 6, landed: false });
+    }
+
+    function tryInteract() {
+      if (!gameActive) return;
+      stations.forEach(s => {
+        if (Math.hypot(camera.position.x - s.x, camera.position.z - s.z) < 2.2) {
+          battery = 100;
+          flashOn = true;
+          document.getElementById('m-flash-btn').classList.add('active');
+          playTone(880, 0.2, 'sine', 0.09);
+          showMessage('FENER PİLİ %100 ŞARJ EDİLDİ!', '#4ade80');
+        }
+      });
     }
 
     function checkExitState() {
       if (collected === cores.length && hasCard) {
-        exitDoor.material.color.setHex(0x16a34a);
-        exitDoor.material.emissive.setHex(0x22c55e);
+        exitDoorMat.color.setHex(0x16a34a);
+        exitDoorMat.emissive.setHex(0x22c55e);
         exitLight.color.setHex(0x4ade80);
-        document.getElementById('obj-text').textContent = 'Çıkış kapısı AÇIK! Yeşil ışığa ulaş.';
+        document.getElementById('obj-text').textContent = 'Blast kapısı AÇIK! Yeşil ışığa ulaş.';
         showMessage('TÜM KİLİTLER AÇILDI! ÇIKIŞA KOŞ!', '#4ade80');
       } else if (collected === cores.length) {
         document.getElementById('obj-text').textContent = 'Çekirdekler tamam! Sarı güvenlik kartını bul.';
@@ -589,22 +900,25 @@
       stamina = 100; battery = 100;
       flashOn = true; crouching = false;
       collected = 0; hasCard = false; decoyCount = 5; elapsed = 0;
+      joyVec = { x: 0, y: 0 };
+      document.getElementById('joy-knob').style.transform = 'translate(0px, 0px)';
+      document.getElementById('m-flash-btn').classList.add('active');
+      document.getElementById('m-crouch-btn').classList.remove('active');
 
       cores.forEach(c => { c.collected = false; c.mesh.visible = true; });
       if (keycard) { keycard.collected = false; keycard.mesh.visible = true; }
-      stations.forEach(s => { s.charge = 100; });
       decoys.forEach(d => scene.remove(d.mesh));
       decoys.length = 0;
       soundPulses.length = 0;
 
-      drones.forEach((d, i) => {
+      drones.forEach(d => {
         d.state = 'patrol';
         d.idx = 0;
         d.group.position.copy(d.points[0]);
       });
 
-      exitDoor.material.color.setHex(0x991b1b);
-      exitDoor.material.emissive.setHex(0x7f1d1d);
+      exitDoorMat.color.setHex(0x991b1b);
+      exitDoorMat.emissive.setHex(0x7f1d1d);
       exitLight.color.setHex(0xff3b30);
 
       document.getElementById('cores-text').textContent = `ÇEKİRDEK: 0 / ${cores.length}`;
@@ -620,6 +934,7 @@
       document.getElementById('hud').style.display = 'none';
       document.getElementById('crosshair').style.display = 'none';
       document.getElementById('interact-prompt').style.display = 'none';
+      document.getElementById('mobile-controls').style.display = 'none';
       const ov = document.getElementById('overlay');
       ov.style.display = 'flex';
       ov.querySelector('h1').textContent = win ? 'KAÇIŞ BAŞARILI' : 'YAKALANDIN';
@@ -642,28 +957,21 @@
       document.getElementById('overlay').style.display = 'none';
       document.getElementById('hud').style.display = 'block';
       document.getElementById('crosshair').style.display = 'block';
-      renderer.domElement.requestPointerLock?.();
-      showMessage('SEKTÖR-09 v2 AKTİF. SESSİZ OL.');
+      if (isTouchDevice) {
+        document.getElementById('mobile-controls').style.display = 'block';
+      } else {
+        renderer.domElement.requestPointerLock?.();
+      }
+      showMessage('SEKTÖR-09 AKTİF. DİKKATLİ OL.');
     });
 
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
       if (!gameActive) return;
-      if (e.code === 'KeyF') {
-        flashOn = !flashOn && battery > 1;
-        playTone(flashOn ? 680 : 320, 0.06, 'square', 0.05);
-      }
-      if (e.code === 'KeyC') crouching = !crouching;
+      if (e.code === 'KeyF') toggleFlashlight();
+      if (e.code === 'KeyC') toggleCrouch();
       if (e.code === 'KeyG') throwDecoy();
-      if (e.code === 'KeyE') {
-        stations.forEach(s => {
-          if (Math.hypot(camera.position.x - s.x, camera.position.z - s.z) < 2.2) {
-            battery = 100;
-            playTone(880, 0.2, 'sine', 0.09);
-            showMessage('FENER PİLİ %100 ŞARJ EDİLDİ!', '#4ade80');
-          }
-        });
-      }
+      if (e.code === 'KeyE') tryInteract();
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
 
@@ -673,6 +981,67 @@
       pitch -= e.movementY * 0.0022;
       pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
     });
+
+    const joyZone = document.getElementById('joy-zone');
+    const joyKnob = document.getElementById('joy-knob');
+    const lookZone = document.getElementById('look-zone');
+
+    joyZone.addEventListener('touchstart', e => {
+      const t = e.changedTouches[0];
+      const rect = joyZone.getBoundingClientRect();
+      joyActive = true;
+      joyId = t.identifier;
+      joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }, { passive: true });
+
+    window.addEventListener('touchmove', e => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (joyActive && t.identifier === joyId) {
+          const maxR = 38;
+          let dx = t.clientX - joyCenter.x;
+          let dy = t.clientY - joyCenter.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+          joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          joyVec = { x: dx / maxR, y: dy / maxR };
+        } else if (lookActive && t.identifier === lookId) {
+          const dx = t.clientX - lastLook.x;
+          const dy = t.clientY - lastLook.y;
+          lastLook = { x: t.clientX, y: t.clientY };
+          yaw -= dx * 0.0055;
+          pitch -= dy * 0.0045;
+          pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+        }
+      }
+    }, { passive: true });
+
+    function releaseTouch(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (joyActive && t.identifier === joyId) {
+          joyActive = false; joyId = null; joyVec = { x: 0, y: 0 };
+          joyKnob.style.transform = 'translate(0px, 0px)';
+        }
+        if (lookActive && t.identifier === lookId) {
+          lookActive = false; lookId = null;
+        }
+      }
+    }
+    window.addEventListener('touchend', releaseTouch, { passive: true });
+    window.addEventListener('touchcancel', releaseTouch, { passive: true });
+
+    lookZone.addEventListener('touchstart', e => {
+      const t = e.changedTouches[0];
+      lookActive = true;
+      lookId = t.identifier;
+      lastLook = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+
+    document.getElementById('m-flash-btn').addEventListener('click', toggleFlashlight);
+    document.getElementById('m-crouch-btn').addEventListener('click', toggleCrouch);
+    document.getElementById('m-decoy-btn').addEventListener('click', throwDecoy);
+    document.getElementById('m-interact-btn').addEventListener('click', tryInteract);
 
     function collides(x, z, r = 0.5) {
       for (let i = 0; i < walls.length; i++) {
@@ -685,15 +1054,16 @@
     // ============================================================
     // 8. RADAR
     // ============================================================
-    const radarCtx = document.getElementById('radar').getContext('2d');
+    const radarCanvas = document.getElementById('radar');
+    const radarCtx = radarCanvas.getContext('2d');
     function drawRadar() {
       const ctx = radarCtx;
-      const w = 165, h = 165, cx = w / 2, cy = h / 2, scale = 3.0;
+      const w = radarCanvas.width, h = radarCanvas.height, cx = w / 2, cy = h / 2, scale = 2.6;
       ctx.clearRect(0, 0, w, h);
 
       ctx.strokeStyle = 'rgba(56,189,248,0.2)';
       ctx.lineWidth = 1;
-      [25, 50, 76].forEach(r => {
+      [20, 42, 64].forEach(r => {
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
       });
 
@@ -705,58 +1075,51 @@
         return [cx + rx * scale, cy + rz * scale];
       };
 
-      // Ses dalgaları
       soundPulses.forEach(p => {
         const [rx, ry] = toRadar(p.x, p.z);
         ctx.strokeStyle = `rgba(250,204,21,${p.alpha * 0.7})`;
         ctx.beginPath(); ctx.arc(rx, ry, p.r * scale, 0, Math.PI * 2); ctx.stroke();
       });
 
-      // Şarj istasyonları (yeşil)
       stations.forEach(s => {
         const [rx, ry] = toRadar(s.x, s.z);
-        if (Math.hypot(rx - cx, ry - cy) < 76) {
+        if (Math.hypot(rx - cx, ry - cy) < 64) {
           ctx.fillStyle = '#22c55e';
           ctx.fillRect(rx - 3, ry - 3, 6, 6);
         }
       });
 
-      // Çekirdekler (mavi)
       cores.forEach(c => {
         if (c.collected) return;
         const [rx, ry] = toRadar(c.x, c.z);
-        if (Math.hypot(rx - cx, ry - cy) < 76) {
+        if (Math.hypot(rx - cx, ry - cy) < 64) {
           ctx.fillStyle = '#38bdf8';
-          ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(rx, ry, 3.8, 0, Math.PI * 2); ctx.fill();
         }
       });
 
-      // Kart (sarı)
       if (keycard && !keycard.collected) {
         const [rx, ry] = toRadar(keycard.x, keycard.z);
-        if (Math.hypot(rx - cx, ry - cy) < 76) {
+        if (Math.hypot(rx - cx, ry - cy) < 64) {
           ctx.fillStyle = '#facc15';
           ctx.fillRect(rx - 4, ry - 2.5, 8, 5);
         }
       }
 
-      // Çıkış
       const [ex, ey] = toRadar(exitPos.x, exitPos.z);
       ctx.fillStyle = (collected === cores.length && hasCard) ? '#4ade80' : '#ef4444';
-      ctx.fillRect(ex - 4.5, ey - 4.5, 9, 9);
+      ctx.fillRect(ex - 4, ey - 4, 8, 8);
 
-      // Dronlar
       drones.forEach(d => {
         const [rx, ry] = toRadar(d.group.position.x, d.group.position.z);
-        if (Math.hypot(rx - cx, ry - cy) < 76) {
+        if (Math.hypot(rx - cx, ry - cy) < 64) {
           ctx.fillStyle = d.state === 'investigate' ? '#facc15' : '#ff3b30';
-          ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(rx, ry, 4.2, 0, Math.PI * 2); ctx.fill();
         }
       });
 
-      // Oyuncu
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx - 4, cy + 5); ctx.lineTo(cx + 4, cy + 5); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx, cy - 5.5); ctx.lineTo(cx - 3.8, cy + 4.5); ctx.lineTo(cx + 3.8, cy + 4.5); ctx.closePath(); ctx.fill();
     }
 
     // ============================================================
@@ -776,13 +1139,21 @@
         const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
         const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
         const move = new THREE.Vector3();
+
         if (keys['KeyW']) move.add(forward);
         if (keys['KeyS']) move.sub(forward);
         if (keys['KeyD']) move.add(right);
         if (keys['KeyA']) move.sub(right);
 
-        const sprinting = keys['ShiftLeft'] && move.lengthSq() > 0 && stamina > 5 && !crouching;
+        if (joyActive && (Math.abs(joyVec.x) > 0.08 || Math.abs(joyVec.y) > 0.08)) {
+          move.addScaledVector(forward, -joyVec.y);
+          move.addScaledVector(right, joyVec.x);
+        }
+
+        const joyMag = Math.hypot(joyVec.x, joyVec.y);
+        const sprinting = ((keys['ShiftLeft'] && move.lengthSq() > 0) || joyMag > 0.85) && stamina > 5 && !crouching;
         const speed = sprinting ? 7.3 : (crouching ? 2.4 : 4.5);
+
         if (sprinting) {
           stamina = Math.max(0, stamina - 26 * dt);
           if (Math.random() < dt * 2.5) emitNoise(camera.position.x, camera.position.z, 10);
@@ -791,7 +1162,10 @@
         }
 
         if (move.lengthSq() > 0) {
-          move.normalize().multiplyScalar(speed * dt);
+          const factor = joyActive && !keys['KeyW'] && !keys['KeyS'] && !keys['KeyA'] && !keys['KeyD']
+            ? Math.min(1, joyMag)
+            : 1;
+          move.normalize().multiplyScalar(speed * factor * dt);
           const nx = camera.position.x + move.x;
           const nz = camera.position.z + move.z;
           if (!collides(nx, camera.position.z)) camera.position.x = nx;
@@ -804,34 +1178,40 @@
           camera.position.y = THREE.MathUtils.lerp(camera.position.y, crouching ? 1.05 : 1.7, 0.15);
         }
 
-        // Fener pili
         if (flashOn) {
           battery = Math.max(0, battery - 2.3 * dt);
-          if (battery <= 0) flashOn = false;
+          if (battery <= 0) {
+            flashOn = false;
+            document.getElementById('m-flash-btn').classList.remove('active');
+          }
         }
         flashlight.intensity = flashOn ? (battery < 18 ? (Math.random() > 0.2 ? 3.5 : 0.5) : 5.8) : 0;
 
-        // Şarj istasyonu etkileşimi
         let nearStation = false;
         stations.forEach(s => {
           if (Math.hypot(camera.position.x - s.x, camera.position.z - s.z) < 2.2) nearStation = true;
         });
         const promptEl = document.getElementById('interact-prompt');
+        const mInteractBtn = document.getElementById('m-interact-btn');
         if (nearStation) {
-          promptEl.textContent = '[E] FENER PİLİNİ ŞARJ ET';
+          promptEl.textContent = isTouchDevice ? 'ŞARJ ET butonuna bas' : '[E] FENER PİLİNİ ŞARJ ET';
           promptEl.style.display = 'block';
+          if (isTouchDevice) mInteractBtn.style.display = 'block';
         } else {
           promptEl.style.display = 'none';
+          mInteractBtn.style.display = 'none';
         }
 
-        // Somun fiziği
         for (let i = decoys.length - 1; i >= 0; i--) {
           const d = decoys[i];
           if (!d.landed) {
             d.vel.y -= 24 * dt;
             d.mesh.position.addScaledVector(d.vel, dt);
+            d.mesh.rotation.x += 12 * dt;
+            d.mesh.rotation.z += 9 * dt;
             if (d.mesh.position.y <= 0.12) {
               d.mesh.position.y = 0.12;
+              d.mesh.rotation.set(0, 0, 0);
               d.landed = true;
               playTone(1200, 0.08, 'square', 0.08);
               emitNoise(d.mesh.position.x, d.mesh.position.z, 18);
@@ -844,7 +1224,6 @@
           }
         }
 
-        // Ses dalgalarını güncelle
         for (let i = soundPulses.length - 1; i >= 0; i--) {
           const p = soundPulses[i];
           p.r += 16 * dt;
@@ -852,11 +1231,11 @@
           if (p.r >= p.maxR) soundPulses.splice(i, 1);
         }
 
-        // Çekirdek toplama
         cores.forEach(c => {
           if (c.collected) return;
           c.orb.rotation.y += dt * 1.6;
           c.ring.rotation.x += dt * 1.2;
+          c.innerRing.rotation.y -= dt * 2.1;
           if (Math.hypot(camera.position.x - c.x, camera.position.z - c.z) < 1.35) {
             c.collected = true;
             c.mesh.visible = false;
@@ -868,7 +1247,6 @@
           }
         });
 
-        // Kart toplama
         if (keycard && !keycard.collected) {
           keycard.mesh.rotation.y += dt * 1.8;
           if (Math.hypot(camera.position.x - keycard.x, camera.position.z - keycard.z) < 1.4) {
@@ -884,15 +1262,15 @@
           }
         }
 
-        // Çıkış kontrolü
         if (collected === cores.length && hasCard && Math.hypot(camera.position.x - exitPos.x, camera.position.z - exitPos.z) < 1.9) {
           endGame(true);
         }
 
-        // Dron yapay zekâsı
         let minDist = 999;
         let anyInvestigating = false;
         drones.forEach(d => {
+          d.rotors.forEach(r => { r.rotation.y += dt * 36; });
+
           let goal = d.points[d.idx];
           let speedDrone = 3.0;
 
@@ -926,7 +1304,6 @@
           if (dist < catchRange) endGame(false);
         });
 
-        // HUD
         const statusEl = document.getElementById('status-text');
         const alertFlash = document.getElementById('alert-flash');
         if (minDist < 7.5) {
