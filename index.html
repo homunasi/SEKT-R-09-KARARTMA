@@ -27,9 +27,9 @@
       padding: 8px 12px;
       backdrop-filter: blur(4px);
     }
-    #top-left { position: absolute; top: 14px; left: 14px; min-width: 225px; max-width: 48vw; }
-    #top-right { position: absolute; top: 14px; right: 14px; text-align: right; min-width: 150px; }
-    #bottom-left { position: absolute; bottom: 14px; left: 14px; width: 225px; max-width: 46vw; }
+    #top-left { position: absolute; top: 14px; left: 14px; min-width: 220px; max-width: 48vw; }
+    #top-right { position: absolute; top: 14px; right: 14px; text-align: right; min-width: 145px; }
+    #bottom-left { position: absolute; bottom: 14px; left: 14px; width: 220px; max-width: 46vw; }
     #radar {
       position: absolute; bottom: 14px; right: 14px;
       width: 142px; height: 142px;
@@ -79,23 +79,23 @@
     }
     #joy-zone {
       position: fixed; left: 20px; bottom: 168px;
-      width: 118px; height: 118px; border-radius: 50%;
-      background: rgba(15, 23, 42, 0.48);
-      border: 1.5px solid rgba(56, 189, 248, 0.42);
-      pointer-events: auto;
+      width: 120px; height: 120px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.52);
+      border: 1.5px solid rgba(56, 189, 248, 0.48);
+      pointer-events: auto; touch-action: none;
     }
     #joy-knob {
       position: absolute; left: 50%; top: 50%;
-      width: 44px; height: 44px; margin-left: -22px; margin-top: -22px;
+      width: 46px; height: 46px; margin-left: -23px; margin-top: -23px;
       border-radius: 50%;
-      background: rgba(56, 189, 248, 0.75);
+      background: rgba(56, 189, 248, 0.78);
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
       pointer-events: none;
     }
     #look-zone {
-      position: fixed; top: 70px; right: 0;
-      width: 55vw; height: calc(100vh - 235px);
-      pointer-events: auto;
+      position: fixed; top: 68px; right: 0;
+      width: 56vw; height: calc(100vh - 230px);
+      pointer-events: auto; touch-action: none;
     }
     .m-actions {
       position: fixed; right: 16px; bottom: 165px;
@@ -105,9 +105,9 @@
     .m-btn {
       padding: 9px 12px; font-family: inherit; font-size: 11px;
       letter-spacing: 1px; font-weight: bold;
-      color: #e2f1f8; background: rgba(10, 18, 28, 0.84);
-      border: 1px solid rgba(56, 189, 248, 0.48);
-      border-radius: 4px; pointer-events: auto;
+      color: #e2f1f8; background: rgba(10, 18, 28, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 4px; pointer-events: auto; cursor: pointer;
     }
     .m-btn.active {
       background: rgba(250, 204, 21, 0.25);
@@ -115,7 +115,7 @@
     }
     #m-interact-btn {
       display: none;
-      background: rgba(34, 197, 94, 0.25);
+      background: rgba(34, 197, 94, 0.28);
       border-color: #4ade80; color: #bbf7d0;
     }
 
@@ -139,20 +139,27 @@
     }
     .controls {
       display: flex; flex-wrap: wrap; gap: 7px; justify-content: center;
-      max-width: 640px; margin-bottom: 22px; font-size: 11px; color: #cbd5e1;
+      max-width: 640px; margin-bottom: 18px; font-size: 11px; color: #cbd5e1;
     }
     .controls span {
       border: 1px solid rgba(255, 255, 255, 0.18);
       padding: 5px 9px; background: rgba(255, 255, 255, 0.04);
     }
+    .menu-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     #start-btn {
-      padding: 12px 32px; font-family: inherit; font-size: 14px;
+      padding: 12px 30px; font-family: inherit; font-size: 14px;
       letter-spacing: 3px; cursor: pointer;
       color: #041016; background: #38bdf8;
       border: none; font-weight: bold;
       transition: transform 0.15s, background 0.15s;
     }
     #start-btn:hover { background: #7dd3fc; transform: scale(1.04); }
+    #touch-toggle-btn {
+      padding: 12px 16px; font-family: inherit; font-size: 12px;
+      letter-spacing: 1.5px; cursor: pointer;
+      color: #e2f1f8; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.5); font-weight: bold;
+    }
 
     @media (max-width: 640px) {
       #hud { padding: 10px; }
@@ -220,14 +227,14 @@
       <span>SHIFT / JOYSTICK DIŞI: KOŞ</span>
       <span>C: EĞİL • F: FENER • G: SOMUN • E: ŞARJ</span>
     </div>
-    <button id="start-btn">BAŞLAT</button>
+    <div class="menu-buttons">
+      <button id="start-btn">BAŞLAT</button>
+      <button id="touch-toggle-btn">MOBİL KONTROL: OTO</button>
+    </div>
   </div>
 
   <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
   <script>
-    // ============================================================
-    // 1. PROSEDÜREL PBR DOKU MOTORU (Albedo + Bump + Roughness)
-    // ============================================================
     function createNoiseTexture(baseColor, accentColor, size = 256, repeat = 4, pattern = 'concrete') {
       const cColor = document.createElement('canvas');
       const cBump = document.createElement('canvas');
@@ -333,9 +340,6 @@
       return { map, bumpMap, roughnessMap };
     }
 
-    // ============================================================
-    // 2. PROSEDÜREL SES MOTORU (Web Audio API)
-    // ============================================================
     let audioCtx = null;
     function initAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -355,9 +359,6 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
-    // ============================================================
-    // 3. THREE.JS SAHNE & IŞIKLANDIRMA
-    // ============================================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x04070b);
     scene.fog = new THREE.FogExp2(0x04070b, 0.05);
@@ -386,9 +387,6 @@
     flashlight.target = flashTarget;
     scene.add(camera);
 
-    // ============================================================
-    // 4. ORTAK MATERYALLER & 3D MODEL FABRİKALARI
-    // ============================================================
     const wallTex = createNoiseTexture('#293139', '#8f6a20', 256, 1, 'concrete');
     const floorTex = createNoiseTexture('#192026', '#2e3740', 256, 14, 'floor');
     const metalTex = createNoiseTexture('#384152', '#64748b', 256, 1, 'metal');
@@ -415,10 +413,8 @@
       roughnessMap: metalTex.roughnessMap, color: 0x334155, metalness: 0.65, roughness: 0.55
     });
 
-    // Çok parçalı güvenlik dronu modeli (gövde, 4 rotor kolu + pervane, gimbal kamera, sensör lensi)
     function buildDroneModel() {
       const root = new THREE.Group();
-
       const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 0.34, 8), darkArmorMat);
       hull.castShadow = true;
       root.add(hull);
@@ -434,7 +430,6 @@
       eyeLens.position.set(0, 0.02, 0.45);
       root.add(sensorRing, eyeLens);
 
-      // Alt gimbal kamera
       const gimbalArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.14), trimMetalMat);
       gimbalArm.position.set(0, -0.22, 0.14);
       const camHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.2, 12), darkArmorMat);
@@ -445,7 +440,6 @@
       camLens.position.set(0, -0.32, 0.28);
       root.add(gimbalArm, camHousing, camLens);
 
-      // 4 rotor kolu ve dönen pervaneler
       const rotors = [];
       const armAngles = [Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4, -Math.PI / 4];
       armAngles.forEach(ang => {
@@ -488,7 +482,6 @@
       return { group: root, eyeMat, beam, rotors };
     }
 
-    // Çok parçalı veri çekirdeği modeli (iç kristal + dış kafes + 2 eksenli halka)
     function buildCoreModel() {
       const coreGroup = new THREE.Group();
       const orb = new THREE.Mesh(
@@ -515,7 +508,6 @@
       return { coreGroup, orb, ring: outerRing, innerRing };
     }
 
-    // Çok parçalı şarj istasyonu modeli (gövde + ekran + kablolar + şarj yuvası)
     function buildStationModel() {
       const sg = new THREE.Group();
       const base = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.75, 0.52), darkArmorMat);
@@ -546,7 +538,6 @@
       return sg;
     }
 
-    // Çok parçalı güvenlik kartı modeli (kart gövdesi + çip + manyetik şerit)
     function buildKeycardModel() {
       const kg = new THREE.Group();
       const cardBody = new THREE.Mesh(
@@ -573,7 +564,6 @@
       return kg;
     }
 
-    // Çok parçalı blast kapısı modeli (çerçeve + çift kapı kanadı + kilit sürgüsü + durum lambası)
     function buildExitDoorModel() {
       const doorGroup = new THREE.Group();
       const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.3, 0.55), darkArmorMat);
@@ -604,7 +594,6 @@
       return { doorGroup, doorMat, light };
     }
 
-    // Çok parçalı endüstriyel kasa modeli (panel + köşe/kenar profilleri)
     function buildCrateModel(scale = 1.0) {
       const cg = new THREE.Group();
       const s = 1.15 * scale;
@@ -615,10 +604,7 @@
 
       const barT = 0.08 * scale;
       const half = s / 2;
-      const edgeOffsets = [
-        [-half, -half], [half, -half], [-half, half], [half, half]
-      ];
-      edgeOffsets.forEach(([ex, ez]) => {
+      [[-half, -half], [half, -half], [-half, half], [half, half]].forEach(([ex, ez]) => {
         const post = new THREE.Mesh(new THREE.BoxGeometry(barT, s + 0.02, barT), trimMetalMat);
         post.position.set(ex, 0, ez);
         cg.add(post);
@@ -637,7 +623,6 @@
       return cg;
     }
 
-    // Çok parçalı tavan armatürü modeli (kasa + difüzör + askı çubukları)
     function buildCeilingFixture() {
       const fg = new THREE.Group();
       const housing = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 0.34), darkArmorMat);
@@ -654,9 +639,6 @@
       return fg;
     }
 
-    // ============================================================
-    // 5. HARİTA (P=Başlangıç, C=Çekirdek, K=Kart, S=Şarj, E=Çıkış)
-    // ============================================================
     const CELL = 4;
     const WALL_H = 4.2;
     const MAP = [
@@ -754,7 +736,6 @@
       }
     }
 
-    // Sahneye çok parçalı endüstriyel kasa modelleri ekle
     const crateSpots = [
       [8, 8, 1.0], [9.2, 8.3, 0.85], [28, 20, 1.0],
       [44, 12, 1.0], [12, 40, 1.0], [36, 36, 0.9]
@@ -766,9 +747,6 @@
       scene.add(crate);
     });
 
-    // ============================================================
-    // 6. DİKKAT DAĞITICI (Somun Fırlatma) & DRONLAR
-    // ============================================================
     const decoys = [];
     const soundPulses = [];
     const drones = [];
@@ -803,9 +781,6 @@
     spawnDronePatrol([[1, 9], [5, 9], [5, 11], [1, 11]]);
     spawnDronePatrol([[11, 11], [11, 5], [14, 5], [14, 11]]);
 
-    // ============================================================
-    // 7. OYUNCU DURUMU & PC + MOBİL KONTROLLER
-    // ============================================================
     let gameActive = false;
     let yaw = 0, pitch = 0;
     let stamina = 100, battery = 100;
@@ -814,7 +789,15 @@
     let elapsed = 0, footTimer = 0;
     const keys = {};
 
+    // 'auto' | 'on' | 'off'
+    let touchMode = 'auto';
     const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    function shouldShowMobileControls() {
+      if (touchMode === 'on') return true;
+      if (touchMode === 'off') return false;
+      return isTouchDevice;
+    }
+
     let joyActive = false, joyId = null, joyCenter = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 };
     let lookActive = false, lookId = null, lastLook = { x: 0, y: 0 };
 
@@ -950,6 +933,20 @@
       return `${m}:${sec}`;
     }
 
+    const touchToggleBtn = document.getElementById('touch-toggle-btn');
+    touchToggleBtn.addEventListener('click', () => {
+      if (touchMode === 'auto') {
+        touchMode = 'on';
+        touchToggleBtn.textContent = 'MOBİL KONTROL: AÇIK';
+      } else if (touchMode === 'on') {
+        touchMode = 'off';
+        touchToggleBtn.textContent = 'MOBİL KONTROL: KAPALI';
+      } else {
+        touchMode = 'auto';
+        touchToggleBtn.textContent = 'MOBİL KONTROL: OTO';
+      }
+    });
+
     document.getElementById('start-btn').addEventListener('click', () => {
       initAudio();
       resetGame();
@@ -957,9 +954,9 @@
       document.getElementById('overlay').style.display = 'none';
       document.getElementById('hud').style.display = 'block';
       document.getElementById('crosshair').style.display = 'block';
-      if (isTouchDevice) {
-        document.getElementById('mobile-controls').style.display = 'block';
-      } else {
+      const mobileOn = shouldShowMobileControls();
+      document.getElementById('mobile-controls').style.display = mobileOn ? 'block' : 'none';
+      if (!mobileOn) {
         renderer.domElement.requestPointerLock?.();
       }
       showMessage('SEKTÖR-09 AKTİF. DİKKATLİ OL.');
@@ -986,25 +983,41 @@
     const joyKnob = document.getElementById('joy-knob');
     const lookZone = document.getElementById('look-zone');
 
+    function updateJoyFromClient(clientX, clientY) {
+      const maxR = 38;
+      let dx = clientX - joyCenter.x;
+      let dy = clientY - joyCenter.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec = { x: dx / maxR, y: dy / maxR };
+    }
+
     joyZone.addEventListener('touchstart', e => {
+      e.preventDefault();
       const t = e.changedTouches[0];
       const rect = joyZone.getBoundingClientRect();
       joyActive = true;
       joyId = t.identifier;
       joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    }, { passive: true });
+      updateJoyFromClient(t.clientX, t.clientY);
+    }, { passive: false });
+
+    lookZone.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      lookActive = true;
+      lookId = t.identifier;
+      lastLook = { x: t.clientX, y: t.clientY };
+    }, { passive: false });
 
     window.addEventListener('touchmove', e => {
+      if (!joyActive && !lookActive) return;
+      e.preventDefault();
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (joyActive && t.identifier === joyId) {
-          const maxR = 38;
-          let dx = t.clientX - joyCenter.x;
-          let dy = t.clientY - joyCenter.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-          joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-          joyVec = { x: dx / maxR, y: dy / maxR };
+          updateJoyFromClient(t.clientX, t.clientY);
         } else if (lookActive && t.identifier === lookId) {
           const dx = t.clientX - lastLook.x;
           const dy = t.clientY - lastLook.y;
@@ -1014,7 +1027,7 @@
           pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
         }
       }
-    }, { passive: true });
+    }, { passive: false });
 
     function releaseTouch(e) {
       for (let i = 0; i < e.changedTouches.length; i++) {
@@ -1031,13 +1044,6 @@
     window.addEventListener('touchend', releaseTouch, { passive: true });
     window.addEventListener('touchcancel', releaseTouch, { passive: true });
 
-    lookZone.addEventListener('touchstart', e => {
-      const t = e.changedTouches[0];
-      lookActive = true;
-      lookId = t.identifier;
-      lastLook = { x: t.clientX, y: t.clientY };
-    }, { passive: true });
-
     document.getElementById('m-flash-btn').addEventListener('click', toggleFlashlight);
     document.getElementById('m-crouch-btn').addEventListener('click', toggleCrouch);
     document.getElementById('m-decoy-btn').addEventListener('click', throwDecoy);
@@ -1051,9 +1057,6 @@
       return false;
     }
 
-    // ============================================================
-    // 8. RADAR
-    // ============================================================
     const radarCanvas = document.getElementById('radar');
     const radarCtx = radarCanvas.getContext('2d');
     function drawRadar() {
@@ -1122,9 +1125,6 @@
       ctx.beginPath(); ctx.moveTo(cx, cy - 5.5); ctx.lineTo(cx - 3.8, cy + 4.5); ctx.lineTo(cx + 3.8, cy + 4.5); ctx.closePath(); ctx.fill();
     }
 
-    // ============================================================
-    // 9. ANA DÖNGÜ
-    // ============================================================
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
@@ -1145,13 +1145,13 @@
         if (keys['KeyD']) move.add(right);
         if (keys['KeyA']) move.sub(right);
 
-        if (joyActive && (Math.abs(joyVec.x) > 0.08 || Math.abs(joyVec.y) > 0.08)) {
+        const joyMag = Math.hypot(joyVec.x, joyVec.y);
+        if (joyActive && joyMag > 0.08) {
           move.addScaledVector(forward, -joyVec.y);
           move.addScaledVector(right, joyVec.x);
         }
 
-        const joyMag = Math.hypot(joyVec.x, joyVec.y);
-        const sprinting = ((keys['ShiftLeft'] && move.lengthSq() > 0) || joyMag > 0.85) && stamina > 5 && !crouching;
+        const sprinting = ((keys['ShiftLeft'] && move.lengthSq() > 0) || (joyActive && joyMag > 0.85)) && stamina > 5 && !crouching;
         const speed = sprinting ? 7.3 : (crouching ? 2.4 : 4.5);
 
         if (sprinting) {
@@ -1194,9 +1194,9 @@
         const promptEl = document.getElementById('interact-prompt');
         const mInteractBtn = document.getElementById('m-interact-btn');
         if (nearStation) {
-          promptEl.textContent = isTouchDevice ? 'ŞARJ ET butonuna bas' : '[E] FENER PİLİNİ ŞARJ ET';
+          promptEl.textContent = shouldShowMobileControls() ? 'ŞARJ ET butonuna bas' : '[E] FENER PİLİNİ ŞARJ ET';
           promptEl.style.display = 'block';
-          if (isTouchDevice) mInteractBtn.style.display = 'block';
+          if (shouldShowMobileControls()) mInteractBtn.style.display = 'block';
         } else {
           promptEl.style.display = 'none';
           mInteractBtn.style.display = 'none';
