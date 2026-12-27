@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEKTÖR-09: KARARTMA v2</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      overflow: hidden;
+      background: #04070b;
+      color: #d7e3ea;
+      font-family: 'Courier New', monospace;
+    }
+    #canvas-container { width: 100vw; height: 100vh; display: block; }
+
+    /* HUD */
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      display: none; padding: 18px;
+    }
+    .panel {
+      background: rgba(7, 12, 18, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      box-shadow: 0 0 20px rgba(0,0,0,0.65);
+      padding: 10px 14px;
+      backdrop-filter: blur(4px);
+    }
+    #top-left { position: absolute; top: 18px; left: 18px; min-width: 260px; }
+    #top-right { position: absolute; top: 18px; right: 18px; text-align: right; min-width: 170px; }
+    #bottom-left { position: absolute; bottom: 18px; left: 18px; width: 250px; }
+    #radar {
+      position: absolute; bottom: 18px; right: 18px;
+      width: 165px; height: 165px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(10,32,40,0.88) 0%, rgba(4,9,14,0.96) 75%);
+      border: 2px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 22px rgba(0, 180, 255, 0.2);
+    }
+    .bar-bg {
+      width: 100%; height: 8px; background: rgba(255,255,255,0.1);
+      margin-top: 5px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; transition: width 0.08s linear; }
+    #stamina-fill { width: 100%; background: #38bdf8; }
+    #battery-fill { width: 100%; background: #facc15; }
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(255,255,255,0.8);
+      box-shadow: 0 0 6px rgba(0,0,0,0.9);
+      pointer-events: none; display: none;
+    }
+    #interact-prompt {
+      position: fixed; top: 56%; left: 50%; transform: translateX(-50%);
+      font-size: 13px; letter-spacing: 1px; color: #facc15;
+      background: rgba(0,0,0,0.65); padding: 5px 12px;
+      border: 1px solid rgba(250,204,21,0.4);
+      display: none; pointer-events: none;
+    }
+    #alert-flash {
+      position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(circle, transparent 38%, rgba(255,25,25,0.48) 100%);
+      opacity: 0; transition: opacity 0.12s;
+    }
+    #msg {
+      position: fixed; top: 15%; left: 50%; transform: translateX(-50%);
+      font-size: 15px; letter-spacing: 2px; color: #7dd3fc;
+      text-shadow: 0 0 12px rgba(0,0,0,0.95);
+      pointer-events: none; opacity: 0; transition: opacity 0.3s;
+      text-align: center;
+    }
+
+    /* Overlay Menü */
+    #overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, rgba(11,17,26,0.94), rgba(3,5,8,0.99));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; z-index: 10;
+    }
+    #overlay h1 {
+      font-size: clamp(28px, 5vw, 50px);
+      letter-spacing: 7px;
+      color: #e2f1f8;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+      margin-bottom: 12px;
+    }
+    #overlay p {
+      max-width: 600px; line-height: 1.65; color: #94a3b8;
+      margin-bottom: 22px; font-size: 14px;
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+      max-width: 620px; margin-bottom: 26px; font-size: 12px; color: #cbd5e1;
+    }
+    .controls span {
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 6px 10px; background: rgba(255,255,255,0.04);
+    }
+    button {
+      padding: 12px 34px; font-family: inherit; font-size: 15px;
+      letter-spacing: 3px; cursor: pointer;
+      color: #041016; background: #38bdf8;
+      border: none; font-weight: bold;
+      transition: transform 0.15s, background 0.15s;
+    }
+    button:hover { background: #7dd3fc; transform: scale(1.04); }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="alert-flash"></div>
+  <div id="crosshair"></div>
+  <div id="interact-prompt"></div>
+  <div id="msg"></div>
+
+  <div id="hud">
+    <div id="top-left" class="panel">
+      <div style="font-size:11px;color:#7dd3fc;">GÖREV DURUMU</div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:16px;">
+        <span id="cores-text">ÇEKİRDEK: 0 / 4</span>
+        <span id="card-text" style="color:#f87171;">KART: YOK</span>
+      </div>
+      <div id="obj-text" style="font-size:11px;color:#94a3b8;margin-top:5px;">4 çekirdeği ve güvenlik kartını bul.</div>
+    </div>
+    <div id="top-right" class="panel">
+      <div style="font-size:11px;color:#facc15;">DRON DURUMU</div>
+      <div id="status-text" style="font-size:16px;margin-top:4px;color:#4ade80;">GİZLİ</div>
+      <div id="decoy-text" style="font-size:11px;color:#cbd5e1;margin-top:4px;">SOMUN [G]: 5</div>
+      <div id="time-text" style="font-size:11px;color:#94a3b8;margin-top:2px;">00:00</div>
+    </div>
+    <div id="bottom-left" class="panel">
+      <div style="font-size:11px;display:flex;justify-content:space-between;">
+        <span>DAYANIKLILIK</span><span id="stamina-val">100%</span>
+      </div>
+      <div class="bar-bg"><div id="stamina-fill" class="bar-fill"></div></div>
+      <div style="font-size:11px;display:flex;justify-content:space-between;margin-top:10px;">
+        <span>FENER PİLİ [F]</span><span id="battery-val">100%</span>
+      </div>
+      <div class="bar-bg"><div id="battery-fill" class="bar-fill"></div></div>
+    </div>
+    <canvas id="radar" width="165" height="165"></canvas>
+  </div>
+
+  <div id="overlay">
+    <h1>SEKTÖR-09: KARARTMA</h1>
+    <p>Yeraltı tesisi kilitlendi. Gelişmiş güvenlik dronları devriyede; seslere ve ışığa tepki veriyorlar. 4 veri çekirdeğini ve 1 güvenlik kartını topla, çıkış kapısından kaç.</p>
+    <div class="controls">
+      <span>WASD: Hareket</span>
+      <span>SHIFT: Koş (Ses yapar)</span>
+      <span>C: Eğil (Sessiz)</span>
+      <span>F: El Feneri</span>
+      <span>E: Şarj / Etkileşim</span>
+      <span>G: Somun Fırlat</span>
+      <span>FARE: Bakış</span>
+    </div>
+    <button id="start-btn">BAŞLAT</button>
+  </div>
+
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+  <script>
+    // ============================================================
+    // 1. GELİŞMİŞ PROSEDÜREL PBR DOKU MOTORU
+    // ============================================================
+    function createNoiseTexture(baseColor, accentColor, size = 256, repeat = 4, pattern = 'concrete') {
+      const cColor = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      const cRough = document.createElement('canvas');
+      cColor.width = cBump.width = cRough.width = size;
+      cColor.height = cBump.height = cRough.height = size;
+
+      const ctxC = cColor.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+      const ctxR = cRough.getContext('2d');
+
+      ctxC.fillStyle = baseColor;
+      ctxC.fillRect(0, 0, size, size);
+      ctxB.fillStyle = '#808080';
+      ctxB.fillRect(0, 0, size, size);
+      ctxR.fillStyle = pattern === 'metal' ? '#505050' : '#cccccc';
+      ctxR.fillRect(0, 0, size, size);
+
+      // Yüzey gürültüsü
+      for (let i = 0; i < 6000; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const r = Math.random() * 2.4 + 0.4;
+        const a = Math.random() * 0.18;
+        ctxC.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a * 0.45})` : `rgba(0,0,0,${a})`;
+        ctxC.fillRect(x, y, r, r);
+
+        const bv = Math.floor(90 + Math.random() * 75);
+        ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
+        ctxB.fillRect(x, y, r, r);
+
+        const rv = pattern === 'metal' ? Math.floor(55 + Math.random() * 95) : Math.floor(165 + Math.random() * 80);
+        ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+        ctxR.fillRect(x, y, r, r);
+      }
+
+      if (pattern === 'concrete') {
+        // Nem ve kir izleri
+        for (let i = 0; i < 12; i++) {
+          const x = Math.random() * size;
+          const grad = ctxC.createLinearGradient(0, 0, 0, size);
+          grad.addColorStop(0, 'rgba(0,0,0,0.28)');
+          grad.addColorStop(0.5, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, 'rgba(18,12,8,0.25)');
+          ctxC.fillStyle = grad;
+          ctxC.fillRect(x, 0, 14 + Math.random() * 26, size);
+        }
+        // Beton derzleri
+        ctxC.strokeStyle = 'rgba(0,0,0,0.55)';
+        ctxB.strokeStyle = '#151515';
+        ctxC.lineWidth = 3;
+        ctxB.lineWidth = 4;
+        for (let g = 0; g <= size; g += size / 2) {
+          ctxC.beginPath(); ctxC.moveTo(g, 0); ctxC.lineTo(g, size); ctxC.stroke();
+          ctxC.beginPath(); ctxC.moveTo(0, g); ctxC.lineTo(size, g); ctxC.stroke();
+          ctxB.beginPath(); ctxB.moveTo(g, 0); ctxB.lineTo(g, size); ctxB.stroke();
+          ctxB.beginPath(); ctxB.moveTo(0, g); ctxB.lineTo(size, g); ctxB.stroke();
+        }
+        // Uyarı şeridi
+        ctxC.fillStyle = accentColor;
+        ctxC.fillRect(0, size - 24, size, 12);
+        ctxC.fillStyle = 'rgba(0,0,0,0.65)';
+        for (let s = -20; s < size + 20; s += 28) {
+          ctxC.beginPath();
+          ctxC.moveTo(s, size - 24);
+          ctxC.lineTo(s + 12, size - 24);
+          ctxC.lineTo(s + 2, size - 12);
+          ctxC.lineTo(s - 10, size - 12);
+          ctxC.closePath();
+          ctxC.fill();
+        }
+      } else if (pattern === 'floor') {
+        ctxC.strokeStyle = 'rgba(0,0,0,0.65)';
+        ctxB.strokeStyle = '#181818';
+        ctxR.strokeStyle = '#202020';
+        ctxC.lineWidth = 2;
+        ctxB.lineWidth = 3;
+        for (let g = 0; g <= size; g += size / 4) {
+          ctxC.beginPath(); ctxC.moveTo(g, 0); ctxC.lineTo(g, size); ctxC.stroke();
+          ctxC.beginPath(); ctxC.moveTo(0, g); ctxC.lineTo(size, g); ctxC.stroke();
+          ctxB.beginPath(); ctxB.moveTo(g, 0); ctxB.lineTo(g, size); ctxB.stroke();
+          ctxB.beginPath(); ctxB.moveTo(0, g); ctxB.lineTo(size, g); ctxB.stroke();
+        }
+      } else if (pattern === 'metal') {
+        ctxC.strokeStyle = 'rgba(255,255,255,0.09)';
+        for (let i = 0; i < 45; i++) {
+          const y = Math.random() * size;
+          ctxC.beginPath(); ctxC.moveTo(0, y); ctxC.lineTo(size, y + (Math.random() - 0.5) * 6); ctxC.stroke();
+        }
+        ctxC.fillStyle = accentColor;
+        for (let x = 16; x < size; x += 64) {
+          for (let y = 16; y < size; y += 64) {
+            ctxC.beginPath(); ctxC.arc(x, y, 3, 0, Math.PI * 2); ctxC.fill();
+            ctxB.fillStyle = '#ffffff';
+            ctxB.beginPath(); ctxB.arc(x, y, 3, 0, Math.PI * 2); ctxB.fill();
+          }
+        }
+      }
+
+      const map = new THREE.CanvasTexture(cColor);
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      const roughnessMap = new THREE.CanvasTexture(cRough);
+      [map, bumpMap, roughnessMap].forEach(t => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repeat, repeat);
+      });
+      return { map, bumpMap, roughnessMap };
+    }
+
+    // ============================================================
+    // 2. PROSEDÜREL SES MOTORU (Web Audio API)
+    // ============================================================
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playTone(freq, duration = 0.12, type = 'sine', vol = 0.08) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    // ============================================================
+    // 3. THREE.JS SAHNE & IŞIKLANDIRMA
+    // ============================================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x04070b);
+    scene.fog = new THREE.FogExp2(0x04070b, 0.052);
+
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    const ambient = new THREE.HemisphereLight(0x28425e, 0x090c10, 0.36);
+    scene.add(ambient);
+
+    const flashlight = new THREE.SpotLight(0xfff1d6, 5.8, 30, Math.PI / 5.0, 0.55, 1.25);
+    flashlight.castShadow = true;
+    flashlight.shadow.mapSize.set(1024, 1024);
+    flashlight.shadow.bias = -0.0005;
+    camera.add(flashlight);
+    const flashTarget = new THREE.Object3D();
+    flashTarget.position.set(0, 0, -5);
+    camera.add(flashTarget);
+    flashlight.target = flashTarget;
+    scene.add(camera);
+
+    // ============================================================
+    // 4. HARİTA (P=Başlangıç, C=Çekirdek, K=Kart, S=Şarj, E=Çıkış)
+    // ============================================================
+    const CELL = 4;
+    const WALL_H = 4.2;
+    const MAP = [
+      "################",
+      "#P..#......S...#",
+      "#...#..####.#..#",
+      "#..C...#..#.#..#",
+      "###.####..#C#..#",
+      "#...#.....#.#..#",
+      "#.#.#.##.##.#.##",
+      "#.#C..#...#.#.K#",
+      "#.###.#.#.#.#..#",
+      "#..S..#.#...#E.#",
+      "#..####.###.##.#",
+      "#..C...........#",
+      "################"
+    ];
+
+    const wallTex = createNoiseTexture('#2b333b', '#8c6922', 256, 1, 'concrete');
+    const floorTex = createNoiseTexture('#1b2228', '#303942', 256, 14, 'floor');
+    const metalTex = createNoiseTexture('#374151', '#6b7280', 256, 1, 'metal');
+
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex.map, bumpMap: wallTex.bumpMap, bumpScale: 0.09,
+      roughnessMap: wallTex.roughnessMap, roughness: 0.9, metalness: 0.15
+    });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex.map, bumpMap: floorTex.bumpMap, bumpScale: 0.05,
+      roughnessMap: floorTex.roughnessMap, roughness: 0.72, metalness: 0.25
+    });
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x10151b, roughness: 0.95, metalness: 0.2 });
+    const crateMat = new THREE.MeshStandardMaterial({
+      map: metalTex.map, bumpMap: metalTex.bumpMap, bumpScale: 0.06,
+      roughnessMap: metalTex.roughnessMap, roughness: 0.55, metalness: 0.65
+    });
+
+    const mapW = MAP[0].length * CELL;
+    const mapH = MAP.length * CELL;
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapH), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(mapW / 2 - CELL / 2, 0, mapH / 2 - CELL / 2);
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapH), ceilMat);
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.set(mapW / 2 - CELL / 2, WALL_H, mapH / 2 - CELL / 2);
+    scene.add(ceil);
+
+    const walls = [];
+    const cores = [];
+    const stations = [];
+    let keycard = null;
+    let spawnPos = new THREE.Vector3(4, 1.7, 4);
+    let exitPos = new THREE.Vector3(4, 1.7, 4);
+    let exitLight = null;
+    let exitDoor = null;
+
+    for (let z = 0; z < MAP.length; z++) {
+      for (let x = 0; x < MAP[z].length; x++) {
+        const ch = MAP[z][x];
+        const wx = x * CELL;
+        const wz = z * CELL;
+
+        if (ch === '#') {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(CELL, WALL_H, CELL), wallMat);
+          mesh.position.set(wx, WALL_H / 2, wz);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          scene.add(mesh);
+          walls.push({ x: wx, z: wz, half: CELL / 2 });
+        } else if (ch === 'P') {
+          spawnPos.set(wx, 1.7, wz);
+        } else if (ch === 'C') {
+          const coreGroup = new THREE.Group();
+          const orb = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.42, 0),
+            new THREE.MeshStandardMaterial({
+              color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.9,
+              metalness: 0.7, roughness: 0.2
+            })
+          );
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.62, 0.04, 8, 24),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.25 })
+          );
+          const light = new THREE.PointLight(0x38bdf8, 2.2, 8);
+          coreGroup.add(orb, ring, light);
+          coreGroup.position.set(wx, 1.25, wz);
+          scene.add(coreGroup);
+          cores.push({ mesh: coreGroup, orb, ring, x: wx, z: wz, collected: false });
+        } else if (ch === 'K') {
+          const kg = new THREE.Group();
+          const cardMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.06, 0.36),
+            new THREE.MeshStandardMaterial({
+              color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 1.6,
+              metalness: 0.8, roughness: 0.2
+            })
+          );
+          const kl = new THREE.PointLight(0xfacc15, 2.4, 8);
+          kg.add(cardMesh, kl);
+          kg.position.set(wx, 1.2, wz);
+          scene.add(kg);
+          keycard = { mesh: kg, x: wx, z: wz, collected: false };
+        } else if (ch === 'S') {
+          const sg = new THREE.Group();
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.5), crateMat);
+          const screen = new THREE.Mesh(
+            new THREE.BoxGeometry(0.65, 0.45, 0.54),
+            new THREE.MeshBasicMaterial({ color: 0x22c55e })
+          );
+          screen.position.y = 0.35;
+          const sl = new THREE.PointLight(0x22c55e, 1.8, 7);
+          sl.position.set(0, 0.4, 0.4);
+          sg.add(base, screen, sl);
+          sg.position.set(wx, 0.9, wz);
+          scene.add(sg);
+          stations.push({ x: wx, z: wz, charge: 100 });
+        } else if (ch === 'E') {
+          exitPos.set(wx, 1.7, wz);
+          exitDoor = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, 3.2, 0.35),
+            new THREE.MeshStandardMaterial({
+              color: 0x991b1b, emissive: 0x7f1d1d, emissiveIntensity: 0.8,
+              metalness: 0.6, roughness: 0.4
+            })
+          );
+          exitDoor.position.set(wx, 1.6, wz);
+          scene.add(exitDoor);
+          exitLight = new THREE.PointLight(0xff3b30, 3, 10);
+          exitLight.position.set(wx, 2.5, wz);
+          scene.add(exitLight);
+        }
+
+        if (ch === '.' && (x + z) % 8 === 0) {
+          const bulb = new THREE.Mesh(
+            new THREE.BoxGeometry(0.9, 0.1, 0.25),
+            new THREE.MeshBasicMaterial({ color: 0xbcd4e6 })
+          );
+          bulb.position.set(wx, WALL_H - 0.08, wz);
+          scene.add(bulb);
+          const pLight = new THREE.PointLight(0x9bc1dd, 1.35, 11);
+          pLight.position.set(wx, WALL_H - 0.35, wz);
+          scene.add(pLight);
+        }
+      }
+    }
+
+    // ============================================================
+    // 5. DİKKAT DAĞITICI (Somun Fırlatma)
+    // ============================================================
+    const decoys = [];
+    const soundPulses = [];
+
+    function throwDecoy() {
+      if (decoyCount <= 0) {
+        showMessage('SOMUN KALMADI!', '#f87171');
+        return;
+      }
+      decoyCount--;
+      document.getElementById('decoy-text').textContent = `SOMUN [G]: ${decoyCount}`;
+      playTone(420, 0.08, 'triangle', 0.08);
+
+      const mesh = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.14, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.2 })
+      );
+      mesh.position.copy(camera.position).add(new THREE.Vector3(0, -0.2, 0));
+      scene.add(mesh);
+
+      const dir = new THREE.Vector3(0, 0.18, -1).applyEuler(camera.rotation).normalize();
+      decoys.push({ mesh, vel: dir.multiplyScalar(14), life: 6, landed: false });
+    }
+
+    function emitNoise(x, z, radius = 14) {
+      soundPulses.push({ x, z, r: 0.2, maxR: radius, alpha: 1 });
+      drones.forEach(d => {
+        const dist = Math.hypot(d.group.position.x - x, d.group.position.z - z);
+        if (dist < radius) {
+          d.state = 'investigate';
+          d.targetPos = new THREE.Vector3(x, 1.85, z);
+          d.timer = 5.5;
+        }
+      });
+    }
+
+    // ============================================================
+    // 6. GELİŞMİŞ DRON YAPAY ZEKÂSI (Patrol / Investigate / Chase)
+    // ============================================================
+    const drones = [];
+    function createDrone(points) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(0.46, 16, 12),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.28 })
+      );
+      body.scale.set(1.25, 0.68, 1.45);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), eyeMat);
+      eye.position.set(0, -0.05, 0.56);
+      const beam = new THREE.SpotLight(0xff2a2a, 4.8, 13, Math.PI / 6.2, 0.6, 1.45);
+      beam.position.set(0, 0, 0.42);
+      const target = new THREE.Object3D();
+      target.position.set(0, -0.8, 5);
+      g.add(body, eye, beam, target);
+      beam.target = target;
+
+      g.position.set(points[0][0] * CELL, 1.85, points[0][1] * CELL);
+      scene.add(g);
+      drones.push({
+        group: g, eyeMat, beam,
+        points: points.map(p => new THREE.Vector3(p[0] * CELL, 1.85, p[1] * CELL)),
+        idx: 0, state: 'patrol', targetPos: null, timer: 0
+      });
+    }
+
+    createDrone([[6, 5], [10, 5], [10, 1], [6, 1]]);
+    createDrone([[1, 9], [5, 9], [5, 11], [1, 11]]);
+    createDrone([[11, 11], [11, 5], [14, 5], [14, 11]]);
+
+    // ============================================================
+    // 7. OYUNCU KONTROLLERİ & DURUM
+    // ============================================================
+    let gameActive = false;
+    let yaw = 0, pitch = 0;
+    let stamina = 100, battery = 100;
+    let flashOn = true, crouching = false;
+    let collected = 0, hasCard = false, decoyCount = 5;
+    let elapsed = 0, footTimer = 0;
+    const keys = {};
+
+    camera.position.copy(spawnPos);
+
+    function showMessage(text, color = '#7dd3fc') {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.style.color = color;
+      el.style.opacity = '1';
+      clearTimeout(showMessage.timer);
+      showMessage.timer = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+    }
+
+    function checkExitState() {
+      if (collected === cores.length && hasCard) {
+        exitDoor.material.color.setHex(0x16a34a);
+        exitDoor.material.emissive.setHex(0x22c55e);
+        exitLight.color.setHex(0x4ade80);
+        document.getElementById('obj-text').textContent = 'Çıkış kapısı AÇIK! Yeşil ışığa ulaş.';
+        showMessage('TÜM KİLİTLER AÇILDI! ÇIKIŞA KOŞ!', '#4ade80');
+      } else if (collected === cores.length) {
+        document.getElementById('obj-text').textContent = 'Çekirdekler tamam! Sarı güvenlik kartını bul.';
+      }
+    }
+
+    function resetGame() {
+      camera.position.copy(spawnPos);
+      yaw = 0; pitch = 0;
+      stamina = 100; battery = 100;
+      flashOn = true; crouching = false;
+      collected = 0; hasCard = false; decoyCount = 5; elapsed = 0;
+
+      cores.forEach(c => { c.collected = false; c.mesh.visible = true; });
+      if (keycard) { keycard.collected = false; keycard.mesh.visible = true; }
+      stations.forEach(s => { s.charge = 100; });
+      decoys.forEach(d => scene.remove(d.mesh));
+      decoys.length = 0;
+      soundPulses.length = 0;
+
+      drones.forEach((d, i) => {
+        d.state = 'patrol';
+        d.idx = 0;
+        d.group.position.copy(d.points[0]);
+      });
+
+      exitDoor.material.color.setHex(0x991b1b);
+      exitDoor.material.emissive.setHex(0x7f1d1d);
+      exitLight.color.setHex(0xff3b30);
+
+      document.getElementById('cores-text').textContent = `ÇEKİRDEK: 0 / ${cores.length}`;
+      document.getElementById('card-text').textContent = 'KART: YOK';
+      document.getElementById('card-text').style.color = '#f87171';
+      document.getElementById('decoy-text').textContent = `SOMUN [G]: ${decoyCount}`;
+      document.getElementById('obj-text').textContent = '4 çekirdeği ve güvenlik kartını bul.';
+    }
+
+    function endGame(win) {
+      gameActive = false;
+      document.exitPointerLock?.();
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('crosshair').style.display = 'none';
+      document.getElementById('interact-prompt').style.display = 'none';
+      const ov = document.getElementById('overlay');
+      ov.style.display = 'flex';
+      ov.querySelector('h1').textContent = win ? 'KAÇIŞ BAŞARILI' : 'YAKALANDIN';
+      ov.querySelector('p').textContent = win
+        ? `Tüm veriler ve güvenlik kartı kurtarıldı! Süre: ${formatTime(elapsed)}.`
+        : 'Güvenlik dronu seni tespit etti. Yeniden denemek için başlat.';
+      playTone(win ? 540 : 110, win ? 0.4 : 0.5, win ? 'triangle' : 'sawtooth', 0.12);
+    }
+
+    function formatTime(s) {
+      const m = Math.floor(s / 60).toString().padStart(2, '0');
+      const sec = Math.floor(s % 60).toString().padStart(2, '0');
+      return `${m}:${sec}`;
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+      initAudio();
+      resetGame();
+      gameActive = true;
+      document.getElementById('overlay').style.display = 'none';
+      document.getElementById('hud').style.display = 'block';
+      document.getElementById('crosshair').style.display = 'block';
+      renderer.domElement.requestPointerLock?.();
+      showMessage('SEKTÖR-09 v2 AKTİF. SESSİZ OL.');
+    });
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (!gameActive) return;
+      if (e.code === 'KeyF') {
+        flashOn = !flashOn && battery > 1;
+        playTone(flashOn ? 680 : 320, 0.06, 'square', 0.05);
+      }
+      if (e.code === 'KeyC') crouching = !crouching;
+      if (e.code === 'KeyG') throwDecoy();
+      if (e.code === 'KeyE') {
+        stations.forEach(s => {
+          if (Math.hypot(camera.position.x - s.x, camera.position.z - s.z) < 2.2) {
+            battery = 100;
+            playTone(880, 0.2, 'sine', 0.09);
+            showMessage('FENER PİLİ %100 ŞARJ EDİLDİ!', '#4ade80');
+          }
+        });
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    document.addEventListener('mousemove', e => {
+      if (!gameActive || document.pointerLockElement !== renderer.domElement) return;
+      yaw -= e.movementX * 0.0022;
+      pitch -= e.movementY * 0.0022;
+      pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+    });
+
+    function collides(x, z, r = 0.5) {
+      for (let i = 0; i < walls.length; i++) {
+        const w = walls[i];
+        if (Math.abs(x - w.x) < w.half + r && Math.abs(z - w.z) < w.half + r) return true;
+      }
+      return false;
+    }
+
+    // ============================================================
+    // 8. RADAR
+    // ============================================================
+    const radarCtx = document.getElementById('radar').getContext('2d');
+    function drawRadar() {
+      const ctx = radarCtx;
+      const w = 165, h = 165, cx = w / 2, cy = h / 2, scale = 3.0;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(56,189,248,0.2)';
+      ctx.lineWidth = 1;
+      [25, 50, 76].forEach(r => {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      });
+
+      const toRadar = (wx, wz) => {
+        const dx = wx - camera.position.x;
+        const dz = wz - camera.position.z;
+        const rx = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+        const rz = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+        return [cx + rx * scale, cy + rz * scale];
+      };
+
+      // Ses dalgaları
+      soundPulses.forEach(p => {
+        const [rx, ry] = toRadar(p.x, p.z);
+        ctx.strokeStyle = `rgba(250,204,21,${p.alpha * 0.7})`;
+        ctx.beginPath(); ctx.arc(rx, ry, p.r * scale, 0, Math.PI * 2); ctx.stroke();
+      });
+
+      // Şarj istasyonları (yeşil)
+      stations.forEach(s => {
+        const [rx, ry] = toRadar(s.x, s.z);
+        if (Math.hypot(rx - cx, ry - cy) < 76) {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(rx - 3, ry - 3, 6, 6);
+        }
+      });
+
+      // Çekirdekler (mavi)
+      cores.forEach(c => {
+        if (c.collected) return;
+        const [rx, ry] = toRadar(c.x, c.z);
+        if (Math.hypot(rx - cx, ry - cy) < 76) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      // Kart (sarı)
+      if (keycard && !keycard.collected) {
+        const [rx, ry] = toRadar(keycard.x, keycard.z);
+        if (Math.hypot(rx - cx, ry - cy) < 76) {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(rx - 4, ry - 2.5, 8, 5);
+        }
+      }
+
+      // Çıkış
+      const [ex, ey] = toRadar(exitPos.x, exitPos.z);
+      ctx.fillStyle = (collected === cores.length && hasCard) ? '#4ade80' : '#ef4444';
+      ctx.fillRect(ex - 4.5, ey - 4.5, 9, 9);
+
+      // Dronlar
+      drones.forEach(d => {
+        const [rx, ry] = toRadar(d.group.position.x, d.group.position.z);
+        if (Math.hypot(rx - cx, ry - cy) < 76) {
+          ctx.fillStyle = d.state === 'investigate' ? '#facc15' : '#ff3b30';
+          ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      // Oyuncu
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx - 4, cy + 5); ctx.lineTo(cx + 4, cy + 5); ctx.closePath(); ctx.fill();
+    }
+
+    // ============================================================
+    // 9. ANA DÖNGÜ
+    // ============================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (gameActive) {
+        elapsed += dt;
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+
+        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        const move = new THREE.Vector3();
+        if (keys['KeyW']) move.add(forward);
+        if (keys['KeyS']) move.sub(forward);
+        if (keys['KeyD']) move.add(right);
+        if (keys['KeyA']) move.sub(right);
+
+        const sprinting = keys['ShiftLeft'] && move.lengthSq() > 0 && stamina > 5 && !crouching;
+        const speed = sprinting ? 7.3 : (crouching ? 2.4 : 4.5);
+        if (sprinting) {
+          stamina = Math.max(0, stamina - 26 * dt);
+          if (Math.random() < dt * 2.5) emitNoise(camera.position.x, camera.position.z, 10);
+        } else {
+          stamina = Math.min(100, stamina + 14 * dt);
+        }
+
+        if (move.lengthSq() > 0) {
+          move.normalize().multiplyScalar(speed * dt);
+          const nx = camera.position.x + move.x;
+          const nz = camera.position.z + move.z;
+          if (!collides(nx, camera.position.z)) camera.position.x = nx;
+          if (!collides(camera.position.x, nz)) camera.position.z = nz;
+
+          footTimer += dt * (sprinting ? 14 : 9);
+          camera.position.y = THREE.MathUtils.lerp(camera.position.y, (crouching ? 1.05 : 1.7) + Math.sin(footTimer) * 0.05, 0.2);
+          if (Math.sin(footTimer) > 0.96) playTone(95 + Math.random() * 25, 0.04, 'sine', sprinting ? 0.045 : 0.025);
+        } else {
+          camera.position.y = THREE.MathUtils.lerp(camera.position.y, crouching ? 1.05 : 1.7, 0.15);
+        }
+
+        // Fener pili
+        if (flashOn) {
+          battery = Math.max(0, battery - 2.3 * dt);
+          if (battery <= 0) flashOn = false;
+        }
+        flashlight.intensity = flashOn ? (battery < 18 ? (Math.random() > 0.2 ? 3.5 : 0.5) : 5.8) : 0;
+
+        // Şarj istasyonu etkileşimi
+        let nearStation = false;
+        stations.forEach(s => {
+          if (Math.hypot(camera.position.x - s.x, camera.position.z - s.z) < 2.2) nearStation = true;
+        });
+        const promptEl = document.getElementById('interact-prompt');
+        if (nearStation) {
+          promptEl.textContent = '[E] FENER PİLİNİ ŞARJ ET';
+          promptEl.style.display = 'block';
+        } else {
+          promptEl.style.display = 'none';
+        }
+
+        // Somun fiziği
+        for (let i = decoys.length - 1; i >= 0; i--) {
+          const d = decoys[i];
+          if (!d.landed) {
+            d.vel.y -= 24 * dt;
+            d.mesh.position.addScaledVector(d.vel, dt);
+            if (d.mesh.position.y <= 0.12) {
+              d.mesh.position.y = 0.12;
+              d.landed = true;
+              playTone(1200, 0.08, 'square', 0.08);
+              emitNoise(d.mesh.position.x, d.mesh.position.z, 18);
+            }
+          }
+          d.life -= dt;
+          if (d.life <= 0) {
+            scene.remove(d.mesh);
+            decoys.splice(i, 1);
+          }
+        }
+
+        // Ses dalgalarını güncelle
+        for (let i = soundPulses.length - 1; i >= 0; i--) {
+          const p = soundPulses[i];
+          p.r += 16 * dt;
+          p.alpha = Math.max(0, 1 - p.r / p.maxR);
+          if (p.r >= p.maxR) soundPulses.splice(i, 1);
+        }
+
+        // Çekirdek toplama
+        cores.forEach(c => {
+          if (c.collected) return;
+          c.orb.rotation.y += dt * 1.6;
+          c.ring.rotation.x += dt * 1.2;
+          if (Math.hypot(camera.position.x - c.x, camera.position.z - c.z) < 1.35) {
+            c.collected = true;
+            c.mesh.visible = false;
+            collected++;
+            playTone(660, 0.18, 'triangle', 0.1);
+            document.getElementById('cores-text').textContent = `ÇEKİRDEK: ${collected} / ${cores.length}`;
+            showMessage(`VERİ ÇEKİRDEĞİ ALINDI (${collected}/${cores.length})`);
+            checkExitState();
+          }
+        });
+
+        // Kart toplama
+        if (keycard && !keycard.collected) {
+          keycard.mesh.rotation.y += dt * 1.8;
+          if (Math.hypot(camera.position.x - keycard.x, camera.position.z - keycard.z) < 1.4) {
+            keycard.collected = true;
+            keycard.mesh.visible = false;
+            hasCard = true;
+            playTone(820, 0.22, 'triangle', 0.11);
+            const ct = document.getElementById('card-text');
+            ct.textContent = 'KART: ALINDI';
+            ct.style.color = '#4ade80';
+            showMessage('GÜVENLİK KARTI ALINDI!', '#facc15');
+            checkExitState();
+          }
+        }
+
+        // Çıkış kontrolü
+        if (collected === cores.length && hasCard && Math.hypot(camera.position.x - exitPos.x, camera.position.z - exitPos.z) < 1.9) {
+          endGame(true);
+        }
+
+        // Dron yapay zekâsı
+        let minDist = 999;
+        let anyInvestigating = false;
+        drones.forEach(d => {
+          let goal = d.points[d.idx];
+          let speedDrone = 3.0;
+
+          if (d.state === 'investigate' && d.targetPos) {
+            anyInvestigating = true;
+            goal = d.targetPos;
+            speedDrone = 4.2;
+            d.eyeMat.color.setHex(0xfacc15);
+            d.beam.color.setHex(0xfacc15);
+            d.timer -= dt;
+            if (d.timer <= 0 || Math.hypot(d.group.position.x - goal.x, d.group.position.z - goal.z) < 0.6) {
+              d.state = 'patrol';
+              d.eyeMat.color.setHex(0xff2a2a);
+              d.beam.color.setHex(0xff2a2a);
+            }
+          }
+
+          const dir = new THREE.Vector3().subVectors(goal, d.group.position);
+          if (dir.length() < 0.3 && d.state === 'patrol') {
+            d.idx = (d.idx + 1) % d.points.length;
+          } else {
+            dir.normalize();
+            d.group.position.addScaledVector(dir, speedDrone * dt);
+            d.group.lookAt(goal);
+          }
+
+          const dist = Math.hypot(camera.position.x - d.group.position.x, camera.position.z - d.group.position.z);
+          if (dist < minDist) minDist = dist;
+
+          const catchRange = crouching && !flashOn ? 2.0 : 3.2;
+          if (dist < catchRange) endGame(false);
+        });
+
+        // HUD
+        const statusEl = document.getElementById('status-text');
+        const alertFlash = document.getElementById('alert-flash');
+        if (minDist < 7.5) {
+          statusEl.textContent = 'TEHLİKE!';
+          statusEl.style.color = '#ff3b30';
+          alertFlash.style.opacity = String(Math.max(0, 1 - minDist / 7.5));
+        } else if (anyInvestigating) {
+          statusEl.textContent = 'ARANIYOR';
+          statusEl.style.color = '#facc15';
+          alertFlash.style.opacity = '0';
+        } else {
+          statusEl.textContent = 'GİZLİ';
+          statusEl.style.color = '#4ade80';
+          alertFlash.style.opacity = '0';
+        }
+
+        document.getElementById('stamina-fill').style.width = `${stamina}%`;
+        document.getElementById('stamina-val').textContent = `${Math.round(stamina)}%`;
+        document.getElementById('battery-fill').style.width = `${battery}%`;
+        document.getElementById('battery-val').textContent = `${Math.round(battery)}%`;
+        document.getElementById('time-text').textContent = formatTime(elapsed);
+
+        drawRadar();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
